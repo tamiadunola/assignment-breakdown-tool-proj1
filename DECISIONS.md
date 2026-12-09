@@ -147,3 +147,19 @@ How it decides, step by step:
 **Why:** PDF.js is to a PDF what a translator is to a letter in another language: the browser can't read a PDF's text on its own. Doing it on the device keeps the promise that a student's documents stay private and avoids needing a server. A scan is a photo of text, not text, so reading it would need OCR (optical character recognition). That's heavy and error-prone, so it's out of scope for now, and the app says so plainly instead of showing an empty list.
 
 **Bug found while testing:** in PDF.js version 6, the "close this file" method moved, and my first version called the old one. Every good PDF was reported as damaged, because the clean-up step crashed and hid the real result. Testing with a real PDF in a real browser caught it; the unit tests couldn't have, because they don't load PDF.js. It's now fixed, and the clean-up can't hide a result.
+
+## 18. The review screen, and adding without duplicates
+
+**What:** After a PDF is read, a review screen lists what was found, in two groups:
+- **Deadlines with a date:** each row has a tick box (ticked to start with), an editable title, an editable date, and a small "From: …" line showing the original syllabus text, so you can check the guess against the source. "Select all" and "Select none" links help with long lists.
+- **No clear date:** rows that mention a deadline but had no date the rules could read. They start unticked, and the tick box is locked until you pick a date. Picking a date ticks the row; leaving it blank skips it.
+
+The **Add N assignments** button always shows how many will be added. It hands the ticked rows to `addImportedAssignments` in `rules.js`, which skips any assignment that already exists with the same name and the same deadline (ignoring capital letters and extra spaces), and also skips repeats within the import itself. You then get a message like "Added 1 assignment, skipped 8 that already existed with the same name and date." Imported assignments get the description "From syllabus: *file name*", so you can tell where they came from.
+
+**Why:** The rules will sometimes guess wrong, so a person stays in charge. The review screen is like a cashier showing you the receipt before you pay: you can remove a wrong item or fix a price before it counts. Showing the original line next to each guess makes checking quick. Duplicate skipping means uploading the same syllabus twice (or after adding a few deadlines by hand) doesn't fill the dashboard with copies. That logic lives in `rules.js`, so it's tested without a browser.
+
+**Tested in a real browser** with the sample PDF:
+- I edited a title, unticked a row and gave the undated row a date; 9 assignments were added, exactly as expected.
+- Uploading the same file again added only the row I'd unticked the first time and skipped the other 8.
+- At phone width the rows stack, with the title on top and the date below, and the page never scrolls sideways.
+- Every new colour pair is above 6.5:1 contrast.

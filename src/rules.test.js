@@ -19,6 +19,7 @@ import {
   daysUntil,
   dueStatus,
   dueSoonList,
+  addImportedAssignments,
 } from './rules'
 
 describe('splitOutline', () => {
@@ -209,5 +210,42 @@ describe('deadlines', () => {
       today
     )
     expect(list.map((i) => i.assignment.id)).toEqual([3, 5, 1])
+  })
+})
+
+describe('addImportedAssignments', () => {
+  const existing = [
+    { id: 1, name: 'Quiz 1', description: '', deadline: '2027-01-19', subtasks: [] },
+  ]
+
+  it('adds new items and skips ones with the same name and deadline', () => {
+    const result = addImportedAssignments(
+      existing,
+      [
+        { name: '  quiz   1 ', deadline: '2027-01-19' }, // same as existing, different spacing and capitals
+        { name: 'Quiz 1', deadline: '2027-02-19' }, // same name, different date: added
+        { name: 'Lab report 1', deadline: '2027-01-26', description: 'From syllabus' },
+        { name: 'Lab report 1', deadline: '2027-01-26' }, // repeated in the list
+      ],
+      100
+    )
+    expect(result.added).toBe(2)
+    expect(result.skipped).toBe(2)
+    expect(result.assignments.map((a) => [a.id, a.name, a.deadline])).toEqual([
+      [1, 'Quiz 1', '2027-01-19'],
+      [100, 'Quiz 1', '2027-02-19'],
+      [101, 'Lab report 1', '2027-01-26'],
+    ])
+    expect(result.assignments[2]).toMatchObject({ description: 'From syllabus', subtasks: [] })
+  })
+
+  it('ignores items with no name or no date, and leaves the original list alone', () => {
+    const result = addImportedAssignments(existing, [
+      { name: '  ', deadline: '2027-01-01' },
+      { name: 'Essay', deadline: '' },
+    ])
+    expect(result.added).toBe(0)
+    expect(result.assignments).toEqual(existing)
+    expect(result.assignments).not.toBe(existing)
   })
 })

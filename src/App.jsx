@@ -7,6 +7,7 @@ import {
   cleanText,
   TEMPLATES,
   getTemplateSteps,
+  addImportedAssignments,
 } from './rules'
 
 function App() {
@@ -44,6 +45,14 @@ function App() {
     setDescription('')
     setDeadline('')
     setTemplate('')
+  }
+
+  // Adds the rows chosen on the syllabus review screen, skipping duplicates.
+  // Returns the counts so the review screen can report them.
+  function importAssignments(items) {
+    const result = addImportedAssignments(assignments, items, Date.now())
+    setAssignments(result.assignments)
+    return { added: result.added, skipped: result.skipped }
   }
 
   function addSubtask(assignmentId, text) {
@@ -183,7 +192,7 @@ function App() {
         <button type="submit">Add assignment</button>
       </form>
 
-      <SyllabusImport />
+      <SyllabusImport onAddAssignments={importAssignments} />
 
       <h2>Your assignments</h2>
       {assignments.length === 0 ? (

@@ -323,3 +323,39 @@ export function dueSoonList(assignments, today = new Date()) {
     .filter((item) => item.status.days <= SOON_DAYS)
     .sort((x, y) => x.status.days - y.status.days)
 }
+
+
+// ---------- Adding many assignments at once (syllabus import) ----------
+
+function sameAssignment(a, name, deadline) {
+  return a.deadline === deadline && cleanText(a.name).toLowerCase() === cleanText(name).toLowerCase()
+}
+
+// Adds new assignments from a list of { name, deadline, description } items,
+// skipping any that already exist with the same name (ignoring capitals and
+// extra spaces) and the same deadline, and repeats within the list itself.
+// Returns the new full list and how many were added and skipped.
+export function addImportedAssignments(existing, items, firstId = Date.now()) {
+  const result = [...existing]
+  let added = 0
+  let skipped = 0
+
+  for (const item of items) {
+    const name = cleanText(item.name)
+    if (name === '' || !item.deadline) continue
+    if (result.some((a) => sameAssignment(a, name, item.deadline))) {
+      skipped++
+      continue
+    }
+    result.push({
+      id: firstId + added,
+      name,
+      description: (item.description ?? '').trim(),
+      deadline: item.deadline,
+      subtasks: [],
+    })
+    added++
+  }
+
+  return { assignments: result, added, skipped }
+}
