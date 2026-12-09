@@ -49,3 +49,15 @@ Plain-language notes on what changed in Release 1 and why. Each entry is written
 - The decision lives in a new `planDays` function in `rules.js`, which returns either new dates or a notice. `hasPlan` answers "has this been planned yet?".
 
 **Why:** A plan that quietly leaves some steps undated is like a seating chart that forgets a few guests: they turn up with nowhere to sit. Labelling them makes the gap visible. For overdue work, putting every step on "today" was technically a plan but not an honest one. It's better to tell the student and let them pick a realistic new deadline. Keeping the decision in `rules.js` means it can be tested without a browser.
+
+## 8. The outline sorter understands word forms
+
+**What:** Added `wordForms` to `rules.js`. Before looking a word up in the stage lists (research → plan → write → revise → proofread → submit), the sorter now also tries its likely base forms. It strips `-ing`, `-ed`, `-es` and `-s`, and tries adding back an `e` (writing → write) or removing a doubled letter (planning → plan). A small list handles irregular words: wrote and written → write, built → build, revision → revise, citations → cite.
+
+**Why:** Before, only the exact word matched, so "Write the draft" was sorted but "Writing the draft" wasn't. People rarely write outlines in the exact form a computer expects. The approach is like a librarian who knows "running" belongs on the same shelf as "run": it makes a few sensible guesses and only accepts one if it's a real stage word. That keeps it simple (no dictionary or AI needed) and avoids false matches.
+
+## 9. Styled the outline message
+
+**What:** The message shown after pasting an outline (for example "Added 3 steps, skipped 1 duplicate.") now has its own style: a small box with a pink line on the left.
+
+**Why:** It used to look like ordinary text and was easy to miss. Feedback should look like feedback, so you can tell at a glance that something happened.

@@ -14,11 +14,46 @@ const STAGES = [
   { rank: 6, words: ['submit', 'upload'] },
 ]
 
-function findRank(step) {
+// Word forms that don't follow the usual -ing / -ed / -s pattern.
+const IRREGULAR = {
+  wrote: 'write',
+  written: 'write',
+  rewrote: 'rewrite',
+  rewritten: 'rewrite',
+  built: 'build',
+  found: 'find',
+  revision: 'revise',
+  revisions: 'revise',
+  citation: 'cite',
+  citations: 'cite',
+  submission: 'submit',
+}
+
+// Returns the possible base forms of a word, so 'drafted' can match 'draft'
+// and 'writing' can match 'write'. It guesses a few spellings and lets the
+// stage word lists decide which guess is real.
+export function wordForms(word) {
+  const w = word.toLowerCase()
+  const forms = new Set([w])
+  if (IRREGULAR[w]) forms.add(IRREGULAR[w])
+
+  for (const ending of ['ing', 'ed', 'es', 's']) {
+    if (w.length > ending.length + 2 && w.endsWith(ending)) {
+      const stem = w.slice(0, -ending.length)
+      forms.add(stem) // drafted -> draft
+      forms.add(stem + 'e') // writing -> write
+      if (stem.at(-1) === stem.at(-2)) forms.add(stem.slice(0, -1)) // planning -> plan
+    }
+  }
+  return [...forms]
+}
+
+export function findRank(step) {
   const words = step.toLowerCase().split(/[^a-z]+/).filter(Boolean)
   for (const word of words) {
+    const forms = wordForms(word)
     for (const stage of STAGES) {
-      if (stage.words.includes(word)) return stage.rank
+      if (forms.some((f) => stage.words.includes(f))) return stage.rank
     }
   }
   return null
