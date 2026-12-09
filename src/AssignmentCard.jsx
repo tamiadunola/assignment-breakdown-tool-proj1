@@ -8,6 +8,7 @@ import {
   dueStatus,
   prettyDate,
 } from './rules'
+import { buildIcs, icsFileName } from './calendar'
 
 function AssignmentCard({
   assignment,
@@ -61,6 +62,22 @@ function AssignmentCard({
     // A fresh id each time, so ticking twice quickly restarts the timer.
     setCheer((prev) => (next ? { ...next, id: (prev?.id ?? 0) + 1 } : null))
     onToggleSubtask(assignment.id, step.id)
+  }
+
+  // Builds the .ics file in the browser and hands it to the browser as a
+  // download. Nothing is sent anywhere.
+  function handleCalendar() {
+    const blob = new Blob([buildIcs(assignment)], {
+      type: 'text/calendar;charset=utf-8',
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = icsFileName(assignment.name)
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   function handlePlan() {
@@ -213,11 +230,16 @@ function AssignmentCard({
         </p>
       )}
 
-      {total > 0 && !isComplete && (
-        <button type="button" className="secondary plan-button" onClick={handlePlan}>
-          {planned ? 'Re-plan my days' : 'Plan my days'}
+      <div className="card-tools">
+        {total > 0 && !isComplete && (
+          <button type="button" className="secondary" onClick={handlePlan}>
+            {planned ? 'Re-plan my days' : 'Plan my days'}
+          </button>
+        )}
+        <button type="button" className="secondary" onClick={handleCalendar}>
+          Add to calendar
         </button>
-      )}
+      </div>
 
       {planNotice && (
         <p className="notice" role="status">
