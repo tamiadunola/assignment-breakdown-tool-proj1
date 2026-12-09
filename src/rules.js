@@ -265,3 +265,61 @@ export function cheerFor(wasDone, doneAfter, total, random = Math.random) {
   }
   return { text: pickMessage(STEP_MESSAGES, random), big: false }
 }
+
+
+// ---------- Deadlines ----------
+
+// Whole days from today until a 'YYYY-MM-DD' deadline. Negative means overdue.
+export function daysUntil(deadline, today = new Date()) {
+  const [year, month, day] = deadline.split('-').map(Number)
+  const due = new Date(year, month - 1, day)
+  const start = new Date(today)
+  start.setHours(0, 0, 0, 0)
+  return Math.round((due - start) / (1000 * 60 * 60 * 24))
+}
+
+// Turns '2026-12-15' into 'Dec 15'. Adds the year only when it isn't this year.
+export function prettyDate(dateString, today = new Date()) {
+  const [year, month, day] = dateString.split('-').map(Number)
+  const options = { month: 'short', day: 'numeric' }
+  if (year !== today.getFullYear()) options.year = 'numeric'
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, options)
+}
+
+// How many days count as "due soon".
+export const SOON_DAYS = 3
+
+// The wording and colour for a deadline. Used by both the card badge and the
+// due-soon banner, so they always say the same thing.
+// tone is one of: 'complete', 'overdue', 'soon', or '' (nothing urgent).
+export function dueStatus(deadline, isComplete = false, today = new Date()) {
+  const days = daysUntil(deadline, today)
+  if (isComplete) return { days, text: 'Complete ✓', tone: 'complete' }
+  if (days < 0) {
+    const n = Math.abs(days)
+    return { days, text: `Overdue by ${n} day${n === 1 ? '' : 's'}`, tone: 'overdue' }
+  }
+  if (days === 0) return { days, text: 'Due today', tone: 'soon' }
+  if (days === 1) return { days, text: 'Due tomorrow', tone: 'soon' }
+  return {
+    days,
+    text: `${days} days left`,
+    tone: days <= SOON_DAYS ? 'soon' : '',
+  }
+}
+
+// True when every step of an assignment is ticked (and there is at least one).
+export function isAssignmentComplete(assignment) {
+  const steps = assignment.subtasks
+  return steps.length > 0 && steps.every((s) => s.done)
+}
+
+// The assignments the banner should mention: unfinished ones that are overdue
+// or due within SOON_DAYS, most urgent first.
+export function dueSoonList(assignments, today = new Date()) {
+  return assignments
+    .filter((a) => !isAssignmentComplete(a))
+    .map((a) => ({ assignment: a, status: dueStatus(a.deadline, false, today) }))
+    .filter((item) => item.status.days <= SOON_DAYS)
+    .sort((x, y) => x.status.days - y.status.days)
+}

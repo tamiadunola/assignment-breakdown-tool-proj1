@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import AssignmentCard from './AssignmentCard'
+import DueSoonBanner from './DueSoonBanner'
 import {
   parseSavedAssignments,
   cleanText,
@@ -140,6 +141,8 @@ function App() {
     <main>
       <h1>Assignment Breakdown</h1>
       <p>Turn big assignments into small, doable steps.</p>
+
+      <DueSoonBanner assignments={assignments} />
 
       <form onSubmit={handleSubmit}>
         <label>

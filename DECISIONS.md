@@ -95,3 +95,13 @@ Plain-language notes on what changed in Release 1 and why. Each entry is written
 **What:** Wrote a real `README.md` with what the app does, screenshots, the file layout, and how to run, test and build it. Added `vercel.json`, which tells Vercel this is a Vite app: install with `npm ci`, build with `npm run build`, serve the `dist` folder. Added an `engines` field to `package.json` saying the Node version Vite needs (20.19 or newer), so Vercel picks a compatible one. Added `.vercel` to `.gitignore` so Vercel's local settings folder is never committed.
 
 **Why:** The README is the front door of a portfolio project. It's the first thing a recruiter or reviewer reads, so it should say what the app does in a minute. `vercel.json` is like writing the oven temperature on the recipe card: Vercel would probably guess correctly, but writing it down means nobody has to guess, and the settings are visible in the code. `npm ci` installs exactly the versions in `package-lock.json`, so the live site is built the same way as on my machine. Deploying is a separate, deliberate step done by hand. These files only make it ready.
+
+---
+
+# Release 2: syllabus upload
+
+## 14. Due-soon banner, with badge wording shared in one place
+
+**What:** Moved the badge logic out of `AssignmentCard.jsx` into `rules.js` as `dueStatus`, which returns the wording ("Overdue by 2 days", "Due today", "Due tomorrow", "3 days left", "Complete ✓") and a tone (overdue, soon, complete). `daysUntil` and `prettyDate` moved there too. A new `DueSoonBanner.jsx` at the top of the dashboard lists every unfinished assignment that is overdue or due within 3 days (`SOON_DAYS`), most urgent first, using the same `dueStatus`. When nothing is urgent, the banner doesn't appear. Its edge is gold when things are only due soon and red when something is overdue.
+
+**Why:** The banner and the card badge must never disagree. If they each worked out the wording separately, one could say "Due tomorrow" while the other said "1 days left". Sharing one function is like a school having one official clock instead of every classroom setting its own. Finished assignments are left out of the banner because there's nothing left to do. The functions take "today" as an input, so tests can freeze the date.

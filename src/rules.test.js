@@ -16,6 +16,9 @@ import {
   cheerFor,
   STEP_MESSAGES,
   COMPLETE_MESSAGES,
+  daysUntil,
+  dueStatus,
+  dueSoonList,
 } from './rules'
 
 describe('splitOutline', () => {
@@ -166,5 +169,45 @@ describe('encouragement', () => {
 
   it('cheerFor says nothing when a step is un-ticked', () => {
     expect(cheerFor(true, 0, 3)).toBeNull()
+  })
+})
+
+describe('deadlines', () => {
+  const today = new Date(2026, 11, 9, 15, 30) // Dec 9, 2026, mid-afternoon
+
+  it('daysUntil counts whole days, ignoring the time of day', () => {
+    expect(daysUntil('2026-12-09', today)).toBe(0)
+    expect(daysUntil('2026-12-12', today)).toBe(3)
+    expect(daysUntil('2026-12-07', today)).toBe(-2)
+  })
+
+  it('dueStatus uses the badge wording', () => {
+    expect(dueStatus('2026-12-06', false, today)).toMatchObject({ text: 'Overdue by 3 days', tone: 'overdue' })
+    expect(dueStatus('2026-12-08', false, today).text).toBe('Overdue by 1 day')
+    expect(dueStatus('2026-12-09', false, today).text).toBe('Due today')
+    expect(dueStatus('2026-12-10', false, today).text).toBe('Due tomorrow')
+    expect(dueStatus('2026-12-12', false, today)).toMatchObject({ text: '3 days left', tone: 'soon' })
+    expect(dueStatus('2026-12-20', false, today)).toMatchObject({ text: '11 days left', tone: '' })
+    expect(dueStatus('2026-12-01', true, today)).toMatchObject({ text: 'Complete ✓', tone: 'complete' })
+  })
+
+  it('dueSoonList keeps overdue and next-3-days work, most urgent first, skipping finished work', () => {
+    const make = (id, deadline, done = false) => ({
+      id,
+      name: `A${id}`,
+      deadline,
+      subtasks: [{ id: 1, text: 'x', done }],
+    })
+    const list = dueSoonList(
+      [
+        make(1, '2026-12-12'), // 3 days: in
+        make(2, '2026-12-13'), // 4 days: out
+        make(3, '2026-12-05'), // overdue: in
+        make(4, '2026-12-10', true), // finished: out
+        make(5, '2026-12-09'), // today: in
+      ],
+      today
+    )
+    expect(list.map((i) => i.assignment.id)).toEqual([3, 5, 1])
   })
 })

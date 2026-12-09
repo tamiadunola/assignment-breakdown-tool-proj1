@@ -5,23 +5,9 @@ import {
   hasPlan,
   cleanText,
   cheerFor,
+  dueStatus,
+  prettyDate,
 } from './rules'
-
-function daysUntil(deadline) {
-  const [year, month, day] = deadline.split('-').map(Number)
-  const due = new Date(year, month - 1, day)
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  return Math.round((due - today) / (1000 * 60 * 60 * 24))
-}
-
-// Turns '2026-12-15' into 'Dec 15'. Adds the year only when it isn't this year.
-function prettyDate(dateString) {
-  const [year, month, day] = dateString.split('-').map(Number)
-  const options = { month: 'short', day: 'numeric' }
-  if (year !== new Date().getFullYear()) options.year = 'numeric'
-  return new Date(year, month - 1, day).toLocaleDateString(undefined, options)
-}
 
 function AssignmentCard({
   assignment,
@@ -56,27 +42,11 @@ function AssignmentCard({
   const doneCount = assignment.subtasks.filter((s) => s.done).length
   const percent = total === 0 ? 0 : Math.round((doneCount / total) * 100)
 
-  const days = daysUntil(assignment.deadline)
   const isComplete = total > 0 && doneCount === total
   const planned = hasPlan(assignment.subtasks)
-
-  let badgeText = `${days} days left`
-  let badgeClass = 'badge'
-  if (isComplete) {
-    badgeText = 'Complete ✓'
-    badgeClass = 'badge complete'
-  } else if (days < 0) {
-    badgeText = `Overdue by ${Math.abs(days)} day${days === -1 ? '' : 's'}`
-    badgeClass = 'badge overdue'
-  } else if (days === 0) {
-    badgeText = 'Due today'
-    badgeClass = 'badge soon'
-  } else if (days === 1) {
-    badgeText = 'Due tomorrow'
-    badgeClass = 'badge soon'
-  } else if (days <= 3) {
-    badgeClass = 'badge soon'
-  }
+  const status = dueStatus(assignment.deadline, isComplete)
+  const days = status.days
+  const badgeClass = status.tone ? `badge ${status.tone}` : 'badge'
 
   function handleAdd(e) {
     e.preventDefault()
@@ -201,7 +171,7 @@ function AssignmentCard({
           <strong>{assignment.name}</strong>
           <div className="card-actions">
             <span className="due">Due {prettyDate(assignment.deadline)}</span>
-            <span className={badgeClass}>{badgeText}</span>
+            <span className={badgeClass}>{status.text}</span>
             <button
               type="button"
               className="icon-button"
