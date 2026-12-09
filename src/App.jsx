@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import AssignmentCard from './AssignmentCard'
 import DueSoonBanner from './DueSoonBanner'
+import SyllabusImport from './SyllabusImport'
 import {
   parseSavedAssignments,
   cleanText,
@@ -181,6 +182,8 @@ function App() {
 
         <button type="submit">Add assignment</button>
       </form>
+
+      <SyllabusImport />
 
       <h2>Your assignments</h2>
       {assignments.length === 0 ? (

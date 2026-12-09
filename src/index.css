@@ -534,3 +534,49 @@ ul {
     flex-basis: 100%;
   }
 }
+
+/* ---------- Syllabus import ---------- */
+.syllabus {
+  margin-top: 2.5rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.syllabus h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.15rem;
+}
+
+.syllabus-note {
+  margin: 0 0 0.9rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.syllabus-status {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+}
+
+.syllabus-error {
+  margin-top: 0.75rem;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* Hidden from view but still usable by screen readers and the keyboard. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

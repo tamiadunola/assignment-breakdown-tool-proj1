@@ -128,3 +128,22 @@ How it decides, step by step:
 7. **Remove duplicates** where the same title and date appear twice.
 
 **Why:** This is the "brain" of the feature, so it lives apart from the screens, the same way `rules.js` does. That makes it testable with plain text: 21 tests use a made-up syllabus covering every date format, a deadline with no date, lines with a date but no due word, grading percentages, policy sentences, impossible dates, the year rollover and leap years. It works like a highlighter pen with a checklist: for each line, "does it mention a deadline?" and "does it have a date?". Only lines with both get highlighted. The rules are simple on purpose. They're predictable and explainable, and the review screen lets a person fix anything they get wrong. See "Limits of the rule-based approach" below.
+
+## 17. Reading the PDF in the browser with PDF.js
+
+**What:** An **Upload syllabus** button (in a new "Import from a syllabus" section) opens a file picker for PDFs. `src/pdfText.js` reads the file with PDF.js, Mozilla's PDF reader, the same one built into Firefox, and turns it into plain text lines for `syllabus.js`.
+
+- **Privacy:** the file is read from memory on the device. It's never sent anywhere. I checked by recording every network request during an upload: the only ones were the app fetching its own PDF.js files from its own site, with no requests carrying data. PDF.js's helper ("worker") file is bundled with the app instead of loaded from a CDN (an outside server), and font downloading is turned off, so nothing outside the app is contacted.
+- **Speed:** PDF.js is large (about 1.7 MB including its worker), so it's loaded only when someone actually uploads a file. Everyone else keeps the fast, small app. The main bundle grew by about 11 kB.
+- **Rebuilding lines:** PDF.js returns loose pieces of text with positions, not lines. `itemsToLines` groups pieces at the same height into one line, left to right, top to bottom. A wide gap between pieces (like between table columns) becomes ` | `, so the date finder can tell a table's "Topic" column from its "Due" column.
+- **Friendly failures, never a crash:**
+  - **Scanned PDF**, i.e. fewer than 20 readable letters or digits: "This PDF looks like a scan… Scanned PDFs aren't supported yet."
+  - **Password-protected PDF:** asks for a copy without a password.
+  - **Damaged file:** says it couldn't be opened.
+  - **Not a PDF:** asks for a .pdf.
+  - **Over 20 MB:** asks for a smaller file.
+- **Sample file:** `docs/sample-syllabus.pdf` is a made-up "Marine Biology 210" syllabus (fictional school and instructor) for trying the feature.
+
+**Why:** PDF.js is to a PDF what a translator is to a letter in another language: the browser can't read a PDF's text on its own. Doing it on the device keeps the promise that a student's documents stay private and avoids needing a server. A scan is a photo of text, not text, so reading it would need OCR (optical character recognition). That's heavy and error-prone, so it's out of scope for now, and the app says so plainly instead of showing an empty list.
+
+**Bug found while testing:** in PDF.js version 6, the "close this file" method moved, and my first version called the old one. Every good PDF was reported as damaged, because the clean-up step crashed and hid the real result. Testing with a real PDF in a real browser caught it; the unit tests couldn't have, because they don't load PDF.js. It's now fixed, and the clean-up can't hide a result.

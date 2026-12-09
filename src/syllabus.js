@@ -147,6 +147,8 @@ const TIMES =
 const DUE_PHRASE = /\b(due date|due|deadline)\b(\s*(on|by|at|is|:))?/gi
 const EDGE_JUNK = /^[\s\-–—:|,;.@()[\]*•>]+|[\s\-–—:|,;@([\]*•>]+$/g
 
+export const UNTITLED = 'Untitled deadline'
+
 // Builds a readable title from a line by removing the dates, weekdays, times
 // and "due"/"deadline" words, then tidying punctuation.
 export function extractTitle(line, dates = []) {
@@ -155,7 +157,18 @@ export function extractTitle(line, dates = []) {
   for (const d of [...dates].sort((a, b) => b.start - a.start)) {
     title = title.slice(0, d.start) + ' ' + title.slice(d.end)
   }
+
+  // If the line has several parts (table columns, or more than one sentence),
+  // keep only the parts that mention a due word:
+  // "2 | Plankton | Quiz 1" -> "Quiz 1", "Reading: Ch. 2. Quiz 1" -> "Quiz 1".
+  const parts = title
+    .split(/(?<=\.)\s+(?=[A-Z])|\s*[|•·]\s*/)
+    .filter((p) => p.trim() !== '')
+  const useful = parts.filter((p) => hasDueWord(p))
+  if (parts.length > 1 && useful.length > 0) title = useful.join(' ')
+
   title = title
+    .replace(/\s*[|•·]\s*/g, ' ') // any column marks that are left
     .replace(/^\s*(\d+[.)]|[-*•–])\s+/, '') // leading bullet or list number
     .replace(/^\s*(week|wk)\.?\s*\d+\b[\s:\-–—]*/i, '') // "Week 3" label
     .replace(/[\s,(\-–—]*\b(date\s+)?(tba|tbd|to be (announced|determined))\b\)?/gi, ' ')
@@ -164,26 +177,21 @@ export function extractTitle(line, dates = []) {
     .replace(DUE_PHRASE, ' ')
     .replace(/\(\s*\)|\[\s*\]/g, ' ') // brackets left empty
     .replace(/\s+([,;:.])/g, '$1')
+    .replace(/[,;:]+(?=\s*[,;:])/g, '') // "exam:, Room" -> "exam, Room"
     .replace(/\s+/g, ' ')
     .replace(EDGE_JUNK, '')
     .replace(/^(for|on|by)\s+/i, '')
     .replace(/\s+(on|by|at|for)$/i, '')
     .replace(EDGE_JUNK, '')
+    .replace(/\.$/, '')
     .trim()
 
-  // If what's left has several sentences or parts, keep the parts that
-  // mention a due word: "Reading: Ch. 2. Quiz 1 in class" -> "Quiz 1 in class".
-  const parts = title.split(/(?<=\.)\s+(?=[A-Z])|\s+[|•]\s+/)
-  if (parts.length > 1) {
-    const useful = parts.filter((p) => hasDueWord(p))
-    if (useful.length > 0) title = useful.join(' ').replace(/[.\s]+$/, '')
-  }
-
-  if (title === '') return 'Untitled deadline'
+  if (title === '') return UNTITLED
   return title.charAt(0).toUpperCase() + title.slice(1)
 }
 
 // ---------- Putting it together ----------
+
 
 // Lines with a due word but no date are only kept when they look like a
 // schedule item, not a sentence from the course policies.
@@ -221,7 +229,7 @@ export function findDueDates(text, today = new Date()) {
       if (seen.has(key)) return
       seen.add(key)
       dated.push({ id: `d${index}`, title, date, line })
-    } else if (looksLikeScheduleItem(line)) {
+    } else if (looksLikeScheduleItem(line) && title !== UNTITLED) {
       const key = `${title.toLowerCase()}|`
       if (seen.has(key)) return
       seen.add(key)
@@ -229,6 +237,14 @@ export function findDueDates(text, today = new Date()) {
     }
   })
 
+  // A heading like "Final exam" with no date is dropped when the same title
+  // also appears with a date elsewhere.
+  const datedTitles = dated.map((r) => r.title.toLowerCase())
+  const extra = undated.filter((r) => {
+    const t = r.title.toLowerCase()
+    return !datedTitles.some((d) => d === t || d.startsWith(`${t},`) || d.startsWith(`${t} `))
+  })
+
   dated.sort((a, b) => a.date.localeCompare(b.date))
-  return { dated, undated }
+  return { dated, undated: extra }
 }

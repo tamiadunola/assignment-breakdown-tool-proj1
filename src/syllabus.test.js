@@ -169,3 +169,29 @@ describe('small helpers', () => {
     expect(looksLikeScheduleItem('All assignments must be submitted on time.')).toBe(false)
   })
 })
+
+describe('table rows from a PDF', () => {
+  // How a schedule table looks after pdfText.js marks the columns with " | ".
+  const TABLE = [
+    'Week | Date | Topic | Due',
+    '2 | Jan 19 | Plankton and food webs | Quiz 1',
+    '3 | 1/26 | Kelp forests | Lab report 1 due',
+    '9 | Mar 9 | Spring break, no class',
+    'Final exam',
+    'Final exam: Tuesday, May 4 at 9am, Room 101',
+  ].join('\n')
+  const today = new Date(2026, 11, 9)
+  const { dated, undated } = findDueDates(TABLE, today)
+
+  it('keeps only the column with the due word as the title', () => {
+    expect(dated.map((r) => [r.title, r.date])).toEqual([
+      ['Quiz 1', '2027-01-19'],
+      ['Lab report 1', '2027-01-26'],
+      ['Final exam, Room 101', '2027-05-04'],
+    ])
+  })
+
+  it('drops the header row and a heading that repeats a dated row', () => {
+    expect(undated).toEqual([])
+  })
+})
