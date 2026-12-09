@@ -89,6 +89,23 @@ export function spreadDates(subtasks, daysLeft) {
   })
 }
 
+export const OVERDUE_PLAN_NOTICE =
+  'This assignment is overdue. Change the deadline first, then plan your days.'
+
+// Decides what "Plan my days" should do. Overdue assignments are left alone
+// and get a notice instead, so we never pretend every step can happen today.
+export function planDays(subtasks, daysLeft) {
+  if (daysLeft < 0) {
+    return { subtasks, notice: OVERDUE_PLAN_NOTICE }
+  }
+  return { subtasks: spreadDates(subtasks, daysLeft), notice: '' }
+}
+
+// True once "Plan my days" has given at least one step a date.
+export function hasPlan(subtasks) {
+  return subtasks.some((s) => Boolean(s.doBy))
+}
+
 export const TEMPLATES = {
   essay: {
     label: 'Essay',

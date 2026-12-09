@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { organizeOutline, spreadDates, cleanText } from './rules'
+import { organizeOutline, planDays, hasPlan, cleanText } from './rules'
 
 function daysUntil(deadline) {
   const [year, month, day] = deadline.split('-').map(Number)
@@ -36,6 +36,7 @@ function AssignmentCard({
   const [editDescription, setEditDescription] = useState('')
   const [editingStepId, setEditingStepId] = useState(null)
   const [editStepText, setEditStepText] = useState('')
+  const [planNotice, setPlanNotice] = useState('')
 
   const total = assignment.subtasks.length
   const doneCount = assignment.subtasks.filter((s) => s.done).length
@@ -43,6 +44,7 @@ function AssignmentCard({
 
   const days = daysUntil(assignment.deadline)
   const isComplete = total > 0 && doneCount === total
+  const planned = hasPlan(assignment.subtasks)
 
   let badgeText = `${days} days left`
   let badgeClass = 'badge'
@@ -70,9 +72,11 @@ function AssignmentCard({
   }
 
   function handlePlan() {
-    onUpdateAssignment(assignment.id, {
-      subtasks: spreadDates(assignment.subtasks, days),
-    })
+    const result = planDays(assignment.subtasks, days)
+    setPlanNotice(result.notice)
+    if (result.notice === '') {
+      onUpdateAssignment(assignment.id, { subtasks: result.subtasks })
+    }
   }
 
   function handleOutline(e) {
@@ -122,6 +126,7 @@ function AssignmentCard({
       deadline: editDeadline,
       description: editDescription.trim(),
     })
+    setPlanNotice('')
     setIsEditing(false)
   }
 
@@ -208,8 +213,14 @@ function AssignmentCard({
 
       {total > 0 && !isComplete && (
         <button type="button" className="secondary plan-button" onClick={handlePlan}>
-          Plan my days
+          {planned ? 'Re-plan my days' : 'Plan my days'}
         </button>
+      )}
+
+      {planNotice && (
+        <p className="notice" role="status">
+          {planNotice}
+        </p>
       )}
 
       <ul className="subtasks">
@@ -244,8 +255,11 @@ function AssignmentCard({
                 />
                 {s.text}
               </label>
-              {s.doBy && (
+              {s.doBy ? (
                 <span className="do-by">Do by {prettyDate(s.doBy)}</span>
+              ) : (
+                planned &&
+                !s.done && <span className="do-by no-date">No date yet</span>
               )}
               <button
                 type="button"

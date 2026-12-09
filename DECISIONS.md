@@ -40,3 +40,12 @@ Plain-language notes on what changed in Release 1 and why. Each entry is written
 **What:** The add-assignment form has an optional dropdown built from the `TEMPLATES` list in `rules.js` (Essay, Lab report, Presentation, Coding project). If you pick one, the new assignment starts with that template's steps already filled in. "No template" is the default and starts empty, as before.
 
 **Why:** The templates were already written but nothing used them: a recipe book sitting in a locked cupboard. The dropdown is built straight from the `TEMPLATES` object, so adding a new template in `rules.js` adds it to the menu automatically, with no screen code to change. The steps are only a starting point; you can edit or delete any of them.
+
+## 7. Smarter "Plan my days"
+
+**What:**
+- Once an assignment has been planned, any unfinished step without a date shows "No date yet". That way a step added after planning doesn't silently look as if it has no deadline. After planning, the button reads "Re-plan my days", which dates the new steps too.
+- If the assignment is already overdue, "Plan my days" doesn't change any dates. It shows a short notice: *"This assignment is overdue. Change the deadline first, then plan your days."* The notice clears when you save an edit.
+- The decision lives in a new `planDays` function in `rules.js`, which returns either new dates or a notice. `hasPlan` answers "has this been planned yet?".
+
+**Why:** A plan that quietly leaves some steps undated is like a seating chart that forgets a few guests: they turn up with nowhere to sit. Labelling them makes the gap visible. For overdue work, putting every step on "today" was technically a plan but not an honest one. It's better to tell the student and let them pick a realistic new deadline. Keeping the decision in `rules.js` means it can be tested without a browser.
