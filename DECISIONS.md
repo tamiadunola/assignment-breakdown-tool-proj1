@@ -83,3 +83,9 @@ Plain-language notes on what changed in Release 1 and why. Each entry is written
 | Overdue badge / notice | 7.2 : 1 |
 
 **Why:** Putting every colour in one named list is like a paint palette: change `--pink` once and every pink thing updates, instead of hunting through 300 lines. Gold is used sparingly on purpose. If everything is highlighted, nothing is, so gold only ever means "done". I checked the result with screenshots at desktop width and at 375px (a typical phone), and confirmed the page never scrolls sideways.
+
+## 12. Tests for the logic in `rules.js`
+
+**What:** Added Vitest (a test runner made by the same people as Vite, installed only for development, so it isn't shipped with the app). `src/rules.test.js` has 19 small tests that cover every exported function: outline splitting and sorting, word forms, duplicates and leftovers, date spreading, overdue planning, templates, recovering from broken saved data, text cleanup, and the encouragement picker. Run them with `npm test`.
+
+**Why:** Tests are like a smoke alarm: you set them up once and they warn you when a later change breaks something that used to work. Keeping the logic in `rules.js`, separate from the screen code, is what makes this easy, because the tests can call plain functions without opening a browser. Two tricks keep them reliable. Dates are tested with a frozen "today" (fake timers), so they don't break tomorrow. The message picker accepts a pretend dice roll, so the "random" message is predictable in a test.
