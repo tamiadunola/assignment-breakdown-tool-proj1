@@ -66,41 +66,41 @@ function AssignmentCard({
   }
 
   function handlePlan() {
-  onUpdateAssignment(assignment.id, {
-    subtasks: spreadDates(assignment.subtasks, days),
-  })
-}
+    onUpdateAssignment(assignment.id, {
+      subtasks: spreadDates(assignment.subtasks, days),
+    })
+  }
 
   function handleOutline(e) {
-  e.preventDefault()
-  const result = organizeOutline(
-    outlineText,
-    assignment.subtasks.map((s) => s.text)
-  )
-
-  if (result.steps.length === 0) {
-    setOutlineMessage(
-      result.duplicates > 0 ? 'Those steps are already in the list.' : ''
+    e.preventDefault()
+    const result = organizeOutline(
+      outlineText,
+      assignment.subtasks.map((s) => s.text)
     )
-    return
-  }
 
-  onAddSubtasks(assignment.id, result.steps)
-  setOutlineText(result.leftover.join('\n'))
+    if (result.steps.length === 0) {
+      setOutlineMessage(
+        result.duplicates > 0 ? 'Those steps are already in the list.' : ''
+      )
+      return
+    }
 
-  const notes = [
-    `Added ${result.steps.length} step${result.steps.length === 1 ? '' : 's'}`,
-  ]
-  if (result.duplicates > 0) {
-    notes.push(
-      `skipped ${result.duplicates} duplicate${result.duplicates === 1 ? '' : 's'}`
-    )
+    onAddSubtasks(assignment.id, result.steps)
+    setOutlineText(result.leftover.join('\n'))
+
+    const notes = [
+      `Added ${result.steps.length} step${result.steps.length === 1 ? '' : 's'}`,
+    ]
+    if (result.duplicates > 0) {
+      notes.push(
+        `skipped ${result.duplicates} duplicate${result.duplicates === 1 ? '' : 's'}`
+      )
+    }
+    if (result.leftover.length > 0) {
+      notes.push(`${result.leftover.length} more left in the box`)
+    }
+    setOutlineMessage(notes.join(', ') + '.')
   }
-  if (result.leftover.length > 0) {
-    notes.push(`${result.leftover.length} more left in the box`)
-  }
-  setOutlineMessage(notes.join(', ') + '.')
-}
 
   function startEdit() {
     setEditName(assignment.name)

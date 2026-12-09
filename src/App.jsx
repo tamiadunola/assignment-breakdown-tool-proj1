@@ -45,17 +45,17 @@ function App() {
   }
 
   function addSubtasks(assignmentId, texts) {
-  const newSubtasks = texts.map((t, i) => ({
-    id: Date.now() + i,
-    text: t,
-    done: false,
-  }))
+    const newSubtasks = texts.map((t, i) => ({
+      id: Date.now() + i,
+      text: t,
+      done: false,
+    }))
 
-  setAssignments(
-    assignments.map((a) =>
-      a.id === assignmentId
-        ? { ...a, subtasks: [...a.subtasks, ...newSubtasks] }
-        : a
+    setAssignments(
+      assignments.map((a) =>
+        a.id === assignmentId
+          ? { ...a, subtasks: [...a.subtasks, ...newSubtasks] }
+          : a
       )
     )
   }
@@ -90,13 +90,14 @@ function App() {
     setAssignments(assignments.filter((a) => a.id !== assignmentId))
   }
 
-    function updateAssignment(assignmentId, changes) {
-      setAssignments(
+  function updateAssignment(assignmentId, changes) {
+    setAssignments(
       assignments.map((a) =>
         a.id === assignmentId ? { ...a, ...changes } : a
       )
     )
   }
+
   const sortedAssignments = [...assignments].sort((a, b) =>
     a.deadline.localeCompare(b.deadline)
   )
