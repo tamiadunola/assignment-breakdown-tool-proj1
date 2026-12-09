@@ -232,3 +232,36 @@ export function parseSavedAssignments(text) {
 export function cleanText(text) {
   return String(text ?? '').trim().replace(/\s+/g, ' ')
 }
+
+
+// Encouragement messages. Edit these lists to change what the app says.
+export const STEP_MESSAGES = [
+  'Nice one! One step closer.',
+  'Done! Keep the momentum going.',
+  'Great work, that’s progress.',
+  'Ticked off. You’ve got this.',
+  'Small step, real progress.',
+]
+
+export const COMPLETE_MESSAGES = [
+  'Assignment complete! You broke it down and got it done. 🎉',
+  'All steps done! Take a moment to be proud of that. 🎉',
+  '100%! That big assignment didn’t stand a chance. 🎉',
+]
+
+// Picks one message from a list. `random` can be passed in for tests.
+export function pickMessage(list, random = Math.random) {
+  if (list.length === 0) return ''
+  const index = Math.floor(random() * list.length)
+  return list[Math.min(index, list.length - 1)]
+}
+
+// Decides which cheer (if any) to show after a step is ticked or unticked.
+// Returns null when there's nothing to celebrate (for example un-ticking).
+export function cheerFor(wasDone, doneAfter, total, random = Math.random) {
+  if (wasDone) return null
+  if (total > 0 && doneAfter === total) {
+    return { text: pickMessage(COMPLETE_MESSAGES, random), big: true }
+  }
+  return { text: pickMessage(STEP_MESSAGES, random), big: false }
+}

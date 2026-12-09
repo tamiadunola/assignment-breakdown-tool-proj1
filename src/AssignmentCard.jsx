@@ -1,5 +1,11 @@
-import { useState } from 'react'
-import { organizeOutline, planDays, hasPlan, cleanText } from './rules'
+import { useState, useEffect } from 'react'
+import {
+  organizeOutline,
+  planDays,
+  hasPlan,
+  cleanText,
+  cheerFor,
+} from './rules'
 
 function daysUntil(deadline) {
   const [year, month, day] = deadline.split('-').map(Number)
@@ -37,6 +43,14 @@ function AssignmentCard({
   const [editingStepId, setEditingStepId] = useState(null)
   const [editStepText, setEditStepText] = useState('')
   const [planNotice, setPlanNotice] = useState('')
+  const [cheer, setCheer] = useState(null)
+
+  // Hide the cheer after a few seconds (longer for the big one).
+  useEffect(() => {
+    if (!cheer) return
+    const timer = setTimeout(() => setCheer(null), cheer.big ? 6000 : 2500)
+    return () => clearTimeout(timer)
+  }, [cheer])
 
   const total = assignment.subtasks.length
   const doneCount = assignment.subtasks.filter((s) => s.done).length
@@ -69,6 +83,14 @@ function AssignmentCard({
     if (text.trim() === '') return
     onAddSubtask(assignment.id, text)
     setText('')
+  }
+
+  function handleToggle(step) {
+    const doneAfter = step.done ? doneCount - 1 : doneCount + 1
+    const next = cheerFor(step.done, doneAfter, total)
+    // A fresh id each time, so ticking twice quickly restarts the timer.
+    setCheer((prev) => (next ? { ...next, id: (prev?.id ?? 0) + 1 } : null))
+    onToggleSubtask(assignment.id, step.id)
   }
 
   function handlePlan() {
@@ -147,7 +169,7 @@ function AssignmentCard({
   }
 
   return (
-    <li className="card">
+    <li className={isComplete ? 'card complete' : 'card'}>
       {isEditing ? (
         <form className="edit-form" onSubmit={saveEdit}>
           <input
@@ -211,6 +233,16 @@ function AssignmentCard({
         {total === 0 ? 'No steps yet' : `${doneCount} of ${total} steps done`}
       </p>
 
+      {cheer && (
+        <p
+          key={cheer.id}
+          className={cheer.big ? 'cheer big' : 'cheer'}
+          role="status"
+        >
+          {cheer.text}
+        </p>
+      )}
+
       {total > 0 && !isComplete && (
         <button type="button" className="secondary plan-button" onClick={handlePlan}>
           {planned ? 'Re-plan my days' : 'Plan my days'}
@@ -251,7 +283,7 @@ function AssignmentCard({
                 <input
                   type="checkbox"
                   checked={s.done}
-                  onChange={() => onToggleSubtask(assignment.id, s.id)}
+                  onChange={() => handleToggle(s)}
                 />
                 {s.text}
               </label>

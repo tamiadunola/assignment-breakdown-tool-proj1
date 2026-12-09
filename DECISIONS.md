@@ -61,3 +61,9 @@ Plain-language notes on what changed in Release 1 and why. Each entry is written
 **What:** The message shown after pasting an outline (for example "Added 3 steps, skipped 1 duplicate.") now has its own style: a small box with a pink line on the left.
 
 **Why:** It used to look like ordinary text and was easy to miss. Feedback should look like feedback, so you can tell at a glance that something happened.
+
+## 10. Encouragement messages
+
+**What:** Ticking a step shows a short, friendly message on that card for about 2.5 seconds ("Nice one! One step closer."). Ticking the last step shows a bigger, centred message for about 6 seconds ("Assignment complete! … 🎉"). Un-ticking shows nothing. The message lists (`STEP_MESSAGES`, `COMPLETE_MESSAGES`) and the logic that picks one (`pickMessage`, `cheerFor`) are in `rules.js`. The card only displays the result. The pop-in animation is turned off for people whose device is set to reduce motion.
+
+**Why:** Breaking work into steps only helps if finishing a step feels like something. A small reward for each step and a bigger one at the finish line is how fitness apps and games keep people going. Keeping the words in `rules.js` means changing the tone is like editing a list of quotes: no screen code to touch. The random picker takes an optional "dice" function, so tests can make it pick a known message.
