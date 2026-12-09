@@ -34,3 +34,9 @@ Plain-language notes on what changed in Release 1 and why. Each entry is written
 - Each step has its own ✎ button. It swaps the step for a small text box with Save and Cancel. Enter saves and Escape cancels. Empty text isn't saved.
 
 **Why:** The description was saved but never shown, like filling in a form whose answer goes in a drawer nobody opens. ISO dates (`2026-12-15`) are made for computers to sort, not for people to read at a glance. Being able to fix a typo in a step without deleting and retyping it is the basic edit people expect from any list.
+
+## 6. "Start from a template" dropdown
+
+**What:** The add-assignment form has an optional dropdown built from the `TEMPLATES` list in `rules.js` (Essay, Lab report, Presentation, Coding project). If you pick one, the new assignment starts with that template's steps already filled in. "No template" is the default and starts empty, as before.
+
+**Why:** The templates were already written but nothing used them: a recipe book sitting in a locked cupboard. The dropdown is built straight from the `TEMPLATES` object, so adding a new template in `rules.js` adds it to the menu automatically, with no screen code to change. The steps are only a starting point; you can edit or delete any of them.

@@ -1,11 +1,17 @@
 import { useState, useEffect } from 'react'
 import AssignmentCard from './AssignmentCard'
-import { parseSavedAssignments, cleanText } from './rules'
+import {
+  parseSavedAssignments,
+  cleanText,
+  TEMPLATES,
+  getTemplateSteps,
+} from './rules'
 
 function App() {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [deadline, setDeadline] = useState('')
+  const [template, setTemplate] = useState('')
   const [assignments, setAssignments] = useState(() =>
     parseSavedAssignments(localStorage.getItem('assignments'))
   )
@@ -24,13 +30,18 @@ function App() {
       name: cleanName,
       description: description.trim(),
       deadline: deadline,
-      subtasks: [],
+      subtasks: getTemplateSteps(template).map((text, i) => ({
+        id: Date.now() + i + 1,
+        text,
+        done: false,
+      })),
     }
 
     setAssignments([...assignments, newAssignment])
     setName('')
     setDescription('')
     setDeadline('')
+    setTemplate('')
   }
 
   function addSubtask(assignmentId, text) {
@@ -151,6 +162,18 @@ function App() {
             value={deadline}
             onChange={(e) => setDeadline(e.target.value)}
           />
+        </label>
+
+        <label>
+          Start from a template (optional)
+          <select value={template} onChange={(e) => setTemplate(e.target.value)}>
+            <option value="">No template</option>
+            {Object.entries(TEMPLATES).map(([key, t]) => (
+              <option key={key} value={key}>
+                {t.label}
+              </option>
+            ))}
+          </select>
         </label>
 
         <button type="submit">Add assignment</button>

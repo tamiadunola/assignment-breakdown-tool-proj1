@@ -26,7 +26,8 @@ label {
 }
 
 input,
-textarea {
+textarea,
+select {
   padding: 0.7rem;
   border: 1px solid #ddd8d0;
   border-radius: 8px;
@@ -219,7 +220,8 @@ button:hover {
 
 button:focus-visible,
 input:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+select:focus-visible {
   outline: 2px solid #f981a3;
   outline-offset: 2px;
 }
