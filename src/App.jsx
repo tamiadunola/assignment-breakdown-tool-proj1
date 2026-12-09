@@ -1,0 +1,158 @@
+import { useState, useEffect } from 'react'
+import AssignmentCard from './AssignmentCard'
+
+function App() {
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
+  const [deadline, setDeadline] = useState('')
+  const [assignments, setAssignments] = useState(() => {
+    const saved = localStorage.getItem('assignments')
+    return saved ? JSON.parse(saved) : []
+  })
+
+  useEffect(() => {
+    localStorage.setItem('assignments', JSON.stringify(assignments))
+  }, [assignments])
+
+  function handleSubmit(e) {
+    e.preventDefault()
+    if (name.trim() === '' || deadline === '') return
+
+    const newAssignment = {
+      id: Date.now(),
+      name: name,
+      description: description,
+      deadline: deadline,
+      subtasks: [],
+    }
+
+    setAssignments([...assignments, newAssignment])
+    setName('')
+    setDescription('')
+    setDeadline('')
+  }
+
+  function addSubtask(assignmentId, text) {
+    const newSubtask = { id: Date.now(), text: text, done: false }
+
+    setAssignments(
+      assignments.map((a) =>
+        a.id === assignmentId
+          ? { ...a, subtasks: [...a.subtasks, newSubtask] }
+          : a
+      )
+    )
+  }
+
+  function addSubtasks(assignmentId, texts) {
+  const newSubtasks = texts.map((t, i) => ({
+    id: Date.now() + i,
+    text: t,
+    done: false,
+  }))
+
+  setAssignments(
+    assignments.map((a) =>
+      a.id === assignmentId
+        ? { ...a, subtasks: [...a.subtasks, ...newSubtasks] }
+        : a
+      )
+    )
+  }
+
+  function toggleSubtask(assignmentId, subtaskId) {
+    setAssignments(
+      assignments.map((a) =>
+        a.id === assignmentId
+          ? {
+              ...a,
+              subtasks: a.subtasks.map((s) =>
+                s.id === subtaskId ? { ...s, done: !s.done } : s
+              ),
+            }
+          : a
+      )
+    )
+  }
+
+  function deleteSubtask(assignmentId, subtaskId) {
+    setAssignments(
+      assignments.map((a) =>
+        a.id === assignmentId
+          ? { ...a, subtasks: a.subtasks.filter((s) => s.id !== subtaskId) }
+          : a
+      )
+    )
+  }
+
+  function deleteAssignment(assignmentId) {
+    if (!window.confirm('Delete this assignment and all its steps?')) return
+    setAssignments(assignments.filter((a) => a.id !== assignmentId))
+  }
+
+    function updateAssignment(assignmentId, changes) {
+      setAssignments(
+      assignments.map((a) =>
+        a.id === assignmentId ? { ...a, ...changes } : a
+      )
+    )
+  }
+  const sortedAssignments = [...assignments].sort((a, b) =>
+    a.deadline.localeCompare(b.deadline)
+  )
+
+  return (
+    <main>
+      <h1>Assignment Breakdown</h1>
+      <p>Turn big assignments into small, doable steps.</p>
+
+      <form onSubmit={handleSubmit}>
+        <label>
+          Assignment name
+          <input value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+
+        <label>
+          Description
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </label>
+
+        <label>
+          Deadline
+          <input
+            type="date"
+            value={deadline}
+            onChange={(e) => setDeadline(e.target.value)}
+          />
+        </label>
+
+        <button type="submit">Add assignment</button>
+      </form>
+
+      <h2>Your assignments</h2>
+      {assignments.length === 0 ? (
+        <p>Nothing here yet. <br /> Add your first assignment above.</p>
+      ) : (
+        <ul>
+          {sortedAssignments.map((a) => (
+            <AssignmentCard
+              key={a.id}
+              assignment={a}
+              onAddSubtask={addSubtask}
+              onToggleSubtask={toggleSubtask}
+              onDeleteSubtask={deleteSubtask}
+              onDeleteAssignment={deleteAssignment}
+              onUpdateAssignment={updateAssignment}
+              onAddSubtasks={addSubtasks}
+            />
+          ))}
+        </ul>
+      )}
+    </main>
+  )
+}
+
+export default App

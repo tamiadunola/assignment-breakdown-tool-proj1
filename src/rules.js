@@ -1,0 +1,145 @@
+export function splitOutline(text) {
+  return text
+    .split('\n')
+    .map((line) => line.replace(/^\s*(\d+[.)]|[-*•])\s*/, '').trim())
+    .filter((line) => line !== '')
+}
+
+const STAGES = [
+  { rank: 1, words: ['read', 'research', 'review', 'gather', 'find', 'brainstorm'] },
+  { rank: 2, words: ['plan', 'outline', 'organize', 'structure'] },
+  { rank: 3, words: ['write', 'draft', 'create', 'build', 'design', 'solve'] },
+  { rank: 4, words: ['revise', 'edit', 'improve', 'refine', 'rewrite', 'fix'] },
+  { rank: 5, words: ['proofread', 'check', 'format', 'cite'] },
+  { rank: 6, words: ['submit', 'upload'] },
+]
+
+function findRank(step) {
+  const words = step.toLowerCase().split(/[^a-z]+/).filter(Boolean)
+  for (const word of words) {
+    for (const stage of STAGES) {
+      if (stage.words.includes(word)) return stage.rank
+    }
+  }
+  return null
+}
+
+export function organizeOutline(text, existingSteps = [], maxSteps = 8) {
+  const lines = splitOutline(text)
+
+  const seen = new Set(existingSteps.map((s) => s.toLowerCase()))
+  const unique = []
+  let duplicates = 0
+
+  for (const line of lines) {
+    const key = line.toLowerCase()
+    if (seen.has(key)) {
+      duplicates++
+      continue
+    }
+    seen.add(key)
+    unique.push(line.charAt(0).toUpperCase() + line.slice(1))
+  }
+
+  const chosen = unique.slice(0, maxSteps)
+  const leftover = unique.slice(maxSteps)
+
+  let lastRank = 1
+  const ranked = chosen.map((text) => {
+    const rank = findRank(text)
+    if (rank !== null) lastRank = rank
+    return { text, rank: lastRank }
+  })
+
+  ranked.sort((a, b) => a.rank - b.rank)
+
+  return {
+    steps: ranked.map((r) => r.text),
+    leftover,
+    duplicates,
+  }
+}
+
+function toDateString(date) {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+export function spreadDates(subtasks, daysLeft) {
+  const lastDay = Math.max(daysLeft - 1, 0)
+  const openCount = subtasks.filter((s) => !s.done).length
+  let openIndex = 0
+
+  return subtasks.map((s) => {
+    if (s.done) return s
+
+    const offset =
+      openCount === 1
+        ? lastDay
+        : Math.round((openIndex * lastDay) / (openCount - 1))
+    openIndex++
+
+    const date = new Date()
+    date.setHours(0, 0, 0, 0)
+    date.setDate(date.getDate() + offset)
+
+    return { ...s, doBy: toDateString(date) }
+  })
+}
+
+export const TEMPLATES = {
+  essay: {
+    label: 'Essay',
+    steps: [
+      'Read the assignment instructions',
+      'Research and gather sources',
+      'Make an outline',
+      'Write the first draft',
+      'Revise and improve the draft',
+      'Proofread and check citations',
+      'Submit the final version',
+    ],
+  },
+  lab: {
+    label: 'Lab report',
+    steps: [
+      'Read the lab instructions',
+      'Collect and organize your data',
+      'Make your graphs and tables',
+      'Write the methods and results',
+      'Write the introduction and discussion',
+      'Proofread and check units',
+      'Submit the report',
+    ],
+  },
+  presentation: {
+    label: 'Presentation',
+    steps: [
+      'Understand the topic and requirements',
+      'Research the key points',
+      'Outline your main message',
+      'Build the slides',
+      'Practice out loud',
+      'Revise based on your practice run',
+      'Submit or present',
+    ],
+  },
+  coding: {
+    label: 'Coding project',
+    steps: [
+      'Read the requirements',
+      'Plan the features and break them down',
+      'Set up the project',
+      'Build the core feature',
+      'Test and fix bugs',
+      'Clean up and comment the code',
+      'Submit the project',
+    ],
+  },
+}
+
+export function getTemplateSteps(key) {
+  return TEMPLATES[key] ? TEMPLATES[key].steps : []
+}
