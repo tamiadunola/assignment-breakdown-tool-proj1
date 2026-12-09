@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react'
 import AssignmentCard from './AssignmentCard'
+import { parseSavedAssignments, cleanText } from './rules'
 
 function App() {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [deadline, setDeadline] = useState('')
-  const [assignments, setAssignments] = useState(() => {
-    const saved = localStorage.getItem('assignments')
-    return saved ? JSON.parse(saved) : []
-  })
+  const [assignments, setAssignments] = useState(() =>
+    parseSavedAssignments(localStorage.getItem('assignments'))
+  )
 
   useEffect(() => {
     localStorage.setItem('assignments', JSON.stringify(assignments))
@@ -16,12 +16,13 @@ function App() {
 
   function handleSubmit(e) {
     e.preventDefault()
-    if (name.trim() === '' || deadline === '') return
+    const cleanName = cleanText(name)
+    if (cleanName === '' || deadline === '') return
 
     const newAssignment = {
       id: Date.now(),
-      name: name,
-      description: description,
+      name: cleanName,
+      description: description.trim(),
       deadline: deadline,
       subtasks: [],
     }
@@ -33,7 +34,9 @@ function App() {
   }
 
   function addSubtask(assignmentId, text) {
-    const newSubtask = { id: Date.now(), text: text, done: false }
+    const cleaned = cleanText(text)
+    if (cleaned === '') return
+    const newSubtask = { id: Date.now(), text: cleaned, done: false }
 
     setAssignments(
       assignments.map((a) =>
@@ -45,11 +48,14 @@ function App() {
   }
 
   function addSubtasks(assignmentId, texts) {
-    const newSubtasks = texts.map((t, i) => ({
-      id: Date.now() + i,
-      text: t,
-      done: false,
-    }))
+    const newSubtasks = texts
+      .map(cleanText)
+      .filter((t) => t !== '')
+      .map((t, i) => ({
+        id: Date.now() + i,
+        text: t,
+        done: false,
+      }))
 
     setAssignments(
       assignments.map((a) =>

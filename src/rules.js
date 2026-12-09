@@ -143,3 +143,40 @@ export const TEMPLATES = {
 export function getTemplateSteps(key) {
   return TEMPLATES[key] ? TEMPLATES[key].steps : []
 }
+
+// Turns the text saved in the browser back into a list of assignments.
+// If the text is missing, broken, or the wrong shape, returns an empty list
+// instead of crashing. Assignments missing key fields are dropped.
+export function parseSavedAssignments(text) {
+  if (!text) return []
+
+  let data
+  try {
+    data = JSON.parse(text)
+  } catch {
+    return []
+  }
+
+  if (!Array.isArray(data)) return []
+
+  return data
+    .filter(
+      (a) =>
+        a &&
+        typeof a === 'object' &&
+        typeof a.name === 'string' &&
+        typeof a.deadline === 'string'
+    )
+    .map((a) => ({
+      ...a,
+      description: typeof a.description === 'string' ? a.description : '',
+      subtasks: Array.isArray(a.subtasks)
+        ? a.subtasks.filter((s) => s && typeof s.text === 'string')
+        : [],
+    }))
+}
+
+// Removes spaces at the ends and squeezes runs of spaces into one.
+export function cleanText(text) {
+  return String(text ?? '').trim().replace(/\s+/g, ' ')
+}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { organizeOutline, spreadDates } from './rules'
+import { organizeOutline, spreadDates, cleanText } from './rules'
 
 function daysUntil(deadline) {
   const [year, month, day] = deadline.split('-').map(Number)
@@ -110,9 +110,10 @@ function AssignmentCard({
 
   function saveEdit(e) {
     e.preventDefault()
-    if (editName.trim() === '' || editDeadline === '') return
+    const cleanName = cleanText(editName)
+    if (cleanName === '' || editDeadline === '') return
     onUpdateAssignment(assignment.id, {
-      name: editName,
+      name: cleanName,
       deadline: editDeadline,
     })
     setIsEditing(false)
