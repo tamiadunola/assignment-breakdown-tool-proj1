@@ -230,7 +230,7 @@ function AssignmentCard({
         <div className="progress-bar" style={{ width: `${percent}%` }} />
       </div>
       <p className="progress-text">
-        {total === 0 ? 'No steps yet' : `${doneCount} of ${total} steps done`}
+        {total === 0 ? 'No steps yet' : `${doneCount} of ${total} step${total === 1 ? '' : 's'} done`}
       </p>
 
       {cheer && (

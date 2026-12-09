@@ -67,3 +67,19 @@ Plain-language notes on what changed in Release 1 and why. Each entry is written
 **What:** Ticking a step shows a short, friendly message on that card for about 2.5 seconds ("Nice one! One step closer."). Ticking the last step shows a bigger, centred message for about 6 seconds ("Assignment complete! … 🎉"). Un-ticking shows nothing. The message lists (`STEP_MESSAGES`, `COMPLETE_MESSAGES`) and the logic that picks one (`pickMessage`, `cheerFor`) are in `rules.js`. The card only displays the result. The pop-in animation is turned off for people whose device is set to reduce motion.
 
 **Why:** Breaking work into steps only helps if finishing a step feels like something. A small reward for each step and a bigger one at the finish line is how fitness apps and games keep people going. Keeping the words in `rules.js` means changing the tone is like editing a list of quotes: no screen code to touch. The random picker takes an optional "dice" function, so tests can make it pick a known message.
+
+## 11. Dark theme: charcoal, soft pink, gold
+
+**What:** Rewrote `index.css` around a small set of named colours at the top of the file (CSS custom properties like `--bg`, `--pink`, `--gold`). The page is charcoal, cards are a slightly lighter charcoal, soft pink is the main accent (buttons, headings, ticks, the progress bar), and gold is saved for "you finished": a full progress bar, the Complete badge, the card border and the big cheer. The phone layout puts each step's date and buttons on their own line so long step names don't get squashed. I also fixed "1 steps done" to read "1 step done".
+
+**Contrast check:** I measured every text and background pair with the WCAG contrast formula. The lowest is 6.55:1 (grey text on a step row), well above the 4.5:1 minimum for normal text. Most pairs are 7:1 or higher.
+
+| Pair | Ratio |
+|---|---|
+| Main text on page | 15.2 : 1 |
+| Grey text on step row | 6.6 : 1 |
+| Button text on pink | 8.9 : 1 |
+| Complete badge (dark on gold) | 10.4 : 1 |
+| Overdue badge / notice | 7.2 : 1 |
+
+**Why:** Putting every colour in one named list is like a paint palette: change `--pink` once and every pink thing updates, instead of hunting through 300 lines. Gold is used sparingly on purpose. If everything is highlighted, nothing is, so gold only ever means "done". I checked the result with screenshots at desktop width and at 375px (a typical phone), and confirmed the page never scrolls sideways.

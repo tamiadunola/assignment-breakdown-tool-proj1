@@ -1,8 +1,36 @@
+/* ---------- Colours ----------
+   Change the theme here. Every colour below is used by name further down.
+   Contrast ratios (WCAG) are noted against the surface they sit on. */
+:root {
+  color-scheme: dark;
+
+  --bg: #1b1a1e; /* charcoal page background */
+  --surface: #252429; /* cards */
+  --surface-2: #2f2d34; /* steps, inputs */
+  --border: #403d45;
+
+  --text: #f3eff1; /* main text */
+  --muted: #b9b2b8; /* secondary text */
+
+  --pink: #f7a1bd; /* soft pink: main accent */
+  --pink-soft: #3a2730; /* pink-tinted background */
+  --on-pink: #1b1a1e; /* text on pink buttons */
+
+  --gold: #e9c46a; /* small highlight: finished bar, complete badge */
+  --gold-soft: #352f1f;
+  --on-gold: #1b1a1e;
+
+  --danger: #ff9b9b;
+  --danger-soft: #3b2225;
+}
+
+/* ---------- Page ---------- */
 body {
   margin: 0;
-  background: #f5a4bb;
-  color: #2f2f2f;
+  background: var(--bg);
+  color: var(--text);
   font-family: system-ui, sans-serif;
+  line-height: 1.45;
 }
 
 main {
@@ -11,6 +39,21 @@ main {
   padding: 3rem 1.5rem;
 }
 
+h1 {
+  margin: 0 0 0.25rem;
+  color: var(--pink);
+}
+
+h1 + p {
+  margin-top: 0;
+  color: var(--muted);
+}
+
+h2 {
+  margin-top: 2.5rem;
+}
+
+/* ---------- Forms ---------- */
 form {
   display: flex;
   flex-direction: column;
@@ -29,22 +72,59 @@ input,
 textarea,
 select {
   padding: 0.7rem;
-  border: 1px solid #ddd8d0;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: rgb(255, 196, 220);
+  background: var(--surface-2);
+  color: var(--text);
   font: inherit;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+textarea {
+  resize: vertical;
 }
 
 button {
   padding: 0.7rem 1rem;
   border: none;
   border-radius: 8px;
-  background: #18838a;
-  color: white;
+  background: var(--pink);
+  color: var(--on-pink);
   font: inherit;
+  font-weight: 600;
   cursor: pointer;
 }
 
+button:hover {
+  filter: brightness(1.08);
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-weight: 400;
+}
+
+button.secondary:hover {
+  border-color: var(--pink);
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: 2px;
+}
+
+/* ---------- Lists and cards ---------- */
 ul {
   list-style: none;
   padding: 0;
@@ -56,25 +136,155 @@ ul {
 .card {
   display: block;
   padding: 1rem;
-  background: white;
-  border-radius: 8px;
-  border: 1px solid #ddd8d0;
+  background: var(--surface);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.card.complete {
+  border-color: var(--gold);
 }
 
 .card-header {
   display: flex;
   justify-content: space-between;
+  gap: 0.75rem;
 }
 
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.due {
+  color: var(--muted);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.description {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+
+.icon-button {
+  padding: 0.2rem 0.5rem;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.icon-button:hover {
+  background: var(--pink-soft);
+  color: var(--pink);
+  filter: none;
+}
+
+/* ---------- Badges ---------- */
+.badge {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.badge.soon {
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.badge.overdue {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.badge.complete {
+  background: var(--gold);
+  color: var(--on-gold);
+  font-weight: 600;
+}
+
+/* ---------- Progress ---------- */
+.progress {
+  height: 8px;
+  margin-top: 0.75rem;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  background: var(--pink);
+  border-radius: 999px;
+  transition: width 0.3s ease, background 0.3s ease;
+}
+
+.card.complete .progress-bar {
+  background: var(--gold);
+}
+
+.progress-text {
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* ---------- Steps ---------- */
 .subtasks {
   margin: 0.75rem 0;
   gap: 0.4rem;
 }
 
 .subtask {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
   padding: 0.5rem 0.75rem;
-  background: #faf7f5;
+  background: var(--surface-2);
   border-radius: 6px;
+}
+
+.subtask-label {
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.subtask-label input {
+  padding: 0;
+  margin: 0;
+  width: 1.1rem;
+  height: 1.1rem;
+  flex-shrink: 0;
+  accent-color: var(--pink);
+}
+
+.subtask-label.done {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.do-by {
+  margin-right: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.do-by.no-date {
+  font-style: italic;
 }
 
 .subtask-form {
@@ -84,192 +294,6 @@ ul {
 
 .subtask-form input {
   flex: 1;
-}
-
-.subtask-label {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.6rem;
-  font-size: 1rem;
-  cursor: pointer;
-}
-
-.subtask-label input {
-  padding: 0;
-  margin: 0;
-  width: 1.1rem;
-  height: 1.1rem;
-  flex-shrink: 0;
-  accent-color: #f981a3;
-}
-
-.subtask-label.done {
-  text-decoration: line-through;
-  opacity: 0.55;
-}
-
-.progress {
-  height: 8px;
-  margin-top: 0.75rem;
-  background: #f1ebe6;
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.progress-bar {
-  height: 100%;
-  background: #f981a3;
-  border-radius: 999px;
-  transition: width 0.3s ease;
-}
-
-.progress-text {
-  margin: 0.4rem 0 0;
-  font-size: 0.85rem;
-  color: #6b6b6b;
-}
-
-.card-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.icon-button {
-  padding: 0.2rem 0.5rem;
-  background: transparent;
-  color: #999;
-  font-size: 1rem;
-  line-height: 1;
-}
-
-.icon-button:hover {
-  background: #fff0f3;
-  color: #d6336c;
-}
-
-.subtask {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.badge {
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  background: #f1ebe6;
-  font-size: 0.8rem;
-  white-space: nowrap;
-}
-
-.badge.soon {
-  background: #fff3cd;
-  color: #8a6d00;
-}
-
-.badge.overdue {
-  background: #fde0e0;
-  color: #b02a37;
-}
-
-.badge.complete {
-  background: #e3f4ea;
-  color: #d4115f;
-}
-
-.edit-form {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  margin-top: 0;
-}
-
-.edit-form input:first-child {
-  flex: 1;
-  min-width: 140px;
-}
-
-button.secondary {
-  background: transparent;
-  color: #666;
-  border: 1px solid #ddd8d0;
-}
-
-@media (max-width: 520px) {
-  main {
-    padding: 2rem 1rem;
-  }
-
-  .card-header {
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .card-actions {
-    flex-wrap: wrap;
-  }
-
-  .subtask-form {
-    flex-direction: column;
-  }
-}
-
-button:hover {
-  filter: brightness(0.95);
-}
-
-button:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible {
-  outline: 2px solid #f981a3;
-  outline-offset: 2px;
-}
-
-textarea {
-  resize: vertical;
-}
-
-.outline {
-  margin-top: 1rem;
-}
-
-.outline summary {
-  cursor: pointer;
-  font-size: 0.9rem;
-  color: #666;
-}
-
-.outline form {
-  margin-top: 0.75rem;
-}
-
-.outline textarea {
-  min-height: 120px;
-}
-
-.plan-button {
-  margin-bottom: 0.75rem;
-  padding: 0.4rem 0.8rem;
-  font-size: 0.85rem;
-}
-
-.do-by {
-  margin-left: auto;
-  margin-right: 0.5rem;
-  font-size: 0.8rem;
-  color: #6b6b6b;
-  white-space: nowrap;
-}
-.description {
-  margin: 0.5rem 0 0;
-  font-size: 0.9rem;
-  white-space: pre-wrap;
-}
-
-.edit-form textarea {
-  flex-basis: 100%;
-  min-height: 70px;
 }
 
 .step-edit-form {
@@ -289,35 +313,85 @@ textarea {
   padding: 0.4rem 0.7rem;
 }
 
-.notice {
-  margin: 0 0 0.75rem;
-  padding: 0.6rem 0.8rem;
-  border-radius: 8px;
+/* ---------- Edit form ---------- */
+.edit-form {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 0;
+}
+
+.edit-form input:first-child {
+  flex: 1;
+  min-width: 140px;
+}
+
+.edit-form textarea {
+  flex-basis: 100%;
+  min-height: 70px;
+}
+
+/* ---------- Plan, outline, messages ---------- */
+.plan-button {
+  margin-top: 0.75rem;
+  margin-bottom: 0.25rem;
+  padding: 0.4rem 0.8rem;
   font-size: 0.85rem;
 }
 
-.do-by.no-date {
-  font-style: italic;
+.notice {
+  margin: 0.5rem 0 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+
+.outline {
+  margin-top: 1rem;
+}
+
+.outline summary {
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.outline form {
+  margin-top: 0.75rem;
+}
+
+.outline textarea {
+  min-height: 120px;
 }
 
 .outline-message {
   margin: 0.75rem 0 0;
   padding: 0.5rem 0.8rem;
-  border-left: 3px solid #f981a3;
+  border-left: 3px solid var(--pink);
   border-radius: 6px;
+  background: var(--pink-soft);
+  color: var(--text);
   font-size: 0.85rem;
 }
 
+/* ---------- Encouragement ---------- */
 .cheer {
   margin: 0.6rem 0;
   padding: 0.5rem 0.8rem;
   border-radius: 8px;
+  background: var(--pink-soft);
+  color: var(--pink);
   font-size: 0.9rem;
   animation: cheer-in 0.25s ease-out;
 }
 
 .cheer.big {
   padding: 0.9rem 1rem;
+  background: var(--gold-soft);
+  border: 1px solid var(--gold);
+  color: var(--gold);
   font-size: 1.05rem;
   font-weight: 600;
   text-align: center;
@@ -325,19 +399,79 @@ textarea {
 }
 
 @keyframes cheer-in {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @keyframes cheer-pop {
-  0% { opacity: 0; transform: scale(0.9); }
-  70% { opacity: 1; transform: scale(1.03); }
-  100% { transform: scale(1); }
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cheer,
-  .cheer.big {
+  .cheer.big,
+  .progress-bar {
     animation: none;
+    transition: none;
+  }
+}
+
+/* ---------- Phone layout ---------- */
+@media (max-width: 520px) {
+  main {
+    padding: 2rem 1rem;
+  }
+
+  .card-header {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .card-actions {
+    flex-wrap: wrap;
+  }
+
+  .subtask {
+    flex-wrap: wrap;
+  }
+
+  .subtask-label {
+    flex: 1 1 100%;
+  }
+
+  .do-by {
+    margin-left: 1.7rem;
+  }
+
+  .subtask .icon-button:first-of-type {
+    margin-left: auto;
+  }
+
+  .subtask-form {
+    flex-direction: column;
+  }
+
+  .step-edit-form {
+    flex-wrap: wrap;
+  }
+
+  .step-edit-form input {
+    flex-basis: 100%;
   }
 }
