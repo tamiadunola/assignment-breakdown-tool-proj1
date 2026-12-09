@@ -25,3 +25,12 @@ Plain-language notes on what changed in Release 1 and why. Each entry is written
 **What:** Added `cleanText` to `rules.js`, which removes spaces at the start and end and squeezes double spaces into one. It runs on assignment names (when adding and editing) and on step text (typed or pasted). Descriptions are only trimmed at the ends, so line breaks inside them survive.
 
 **Why:** `"  Essay  "` and `"Essay"` look the same on screen but are different to the computer. That breaks sorting, duplicate checks and tidy display. A step made of only spaces is also now ignored instead of added as a blank row.
+
+## 5. Cards show the description, friendly dates, and editable steps
+
+**What:**
+- The description you type when adding an assignment now shows under its name, and the edit form (✎) has a box to change it.
+- Deadlines show as "Due Dec 15" instead of "Due 2026-12-15", using the `prettyDate` helper that was already there for step dates. The year is added only when it isn't this year, so a January deadline set in December is still clear.
+- Each step has its own ✎ button. It swaps the step for a small text box with Save and Cancel. Enter saves and Escape cancels. Empty text isn't saved.
+
+**Why:** The description was saved but never shown, like filling in a form whose answer goes in a drawer nobody opens. ISO dates (`2026-12-15`) are made for computers to sort, not for people to read at a glance. Being able to fix a typo in a step without deleting and retyping it is the basic edit people expect from any list.

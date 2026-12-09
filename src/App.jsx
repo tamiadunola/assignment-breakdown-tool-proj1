@@ -81,6 +81,23 @@ function App() {
     )
   }
 
+  function editSubtask(assignmentId, subtaskId, text) {
+    const cleaned = cleanText(text)
+    if (cleaned === '') return
+    setAssignments(
+      assignments.map((a) =>
+        a.id === assignmentId
+          ? {
+              ...a,
+              subtasks: a.subtasks.map((s) =>
+                s.id === subtaskId ? { ...s, text: cleaned } : s
+              ),
+            }
+          : a
+      )
+    )
+  }
+
   function deleteSubtask(assignmentId, subtaskId) {
     setAssignments(
       assignments.map((a) =>
@@ -150,6 +167,7 @@ function App() {
               assignment={a}
               onAddSubtask={addSubtask}
               onToggleSubtask={toggleSubtask}
+              onEditSubtask={editSubtask}
               onDeleteSubtask={deleteSubtask}
               onDeleteAssignment={deleteAssignment}
               onUpdateAssignment={updateAssignment}

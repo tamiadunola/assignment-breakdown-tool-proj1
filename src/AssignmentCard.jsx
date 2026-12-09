@@ -9,12 +9,12 @@ function daysUntil(deadline) {
   return Math.round((due - today) / (1000 * 60 * 60 * 24))
 }
 
+// Turns '2026-12-15' into 'Dec 15'. Adds the year only when it isn't this year.
 function prettyDate(dateString) {
   const [year, month, day] = dateString.split('-').map(Number)
-  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-  })
+  const options = { month: 'short', day: 'numeric' }
+  if (year !== new Date().getFullYear()) options.year = 'numeric'
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, options)
 }
 
 function AssignmentCard({
@@ -22,6 +22,7 @@ function AssignmentCard({
   onAddSubtask,
   onAddSubtasks,
   onToggleSubtask,
+  onEditSubtask,
   onDeleteSubtask,
   onDeleteAssignment,
   onUpdateAssignment,
@@ -32,6 +33,9 @@ function AssignmentCard({
   const [isEditing, setIsEditing] = useState(false)
   const [editName, setEditName] = useState('')
   const [editDeadline, setEditDeadline] = useState('')
+  const [editDescription, setEditDescription] = useState('')
+  const [editingStepId, setEditingStepId] = useState(null)
+  const [editStepText, setEditStepText] = useState('')
 
   const total = assignment.subtasks.length
   const doneCount = assignment.subtasks.filter((s) => s.done).length
@@ -105,6 +109,7 @@ function AssignmentCard({
   function startEdit() {
     setEditName(assignment.name)
     setEditDeadline(assignment.deadline)
+    setEditDescription(assignment.description || '')
     setIsEditing(true)
   }
 
@@ -115,8 +120,25 @@ function AssignmentCard({
     onUpdateAssignment(assignment.id, {
       name: cleanName,
       deadline: editDeadline,
+      description: editDescription.trim(),
     })
     setIsEditing(false)
+  }
+
+  function startStepEdit(step) {
+    setEditingStepId(step.id)
+    setEditStepText(step.text)
+  }
+
+  function saveStepEdit(e) {
+    e.preventDefault()
+    if (editStepText.trim() === '') return
+    onEditSubtask(assignment.id, editingStepId, editStepText)
+    setEditingStepId(null)
+  }
+
+  function handleStepKey(e) {
+    if (e.key === 'Escape') setEditingStepId(null)
   }
 
   return (
@@ -132,6 +154,12 @@ function AssignmentCard({
             value={editDeadline}
             onChange={(e) => setEditDeadline(e.target.value)}
           />
+          <textarea
+            aria-label="Description"
+            placeholder="Description (optional)"
+            value={editDescription}
+            onChange={(e) => setEditDescription(e.target.value)}
+          />
           <button type="submit">Save</button>
           <button
             type="button"
@@ -145,7 +173,7 @@ function AssignmentCard({
         <div className="card-header">
           <strong>{assignment.name}</strong>
           <div className="card-actions">
-            <span>Due {assignment.deadline}</span>
+            <span className="due">Due {prettyDate(assignment.deadline)}</span>
             <span className={badgeClass}>{badgeText}</span>
             <button
               type="button"
@@ -167,6 +195,10 @@ function AssignmentCard({
         </div>
       )}
 
+      {!isEditing && assignment.description && (
+        <p className="description">{assignment.description}</p>
+      )}
+
       <div className="progress">
         <div className="progress-bar" style={{ width: `${percent}%` }} />
       </div>
@@ -181,27 +213,59 @@ function AssignmentCard({
       )}
 
       <ul className="subtasks">
-        {assignment.subtasks.map((s) => (
-          <li key={s.id} className="subtask">
-            <label className={s.done ? 'subtask-label done' : 'subtask-label'}>
-              <input
-                type="checkbox"
-                checked={s.done}
-                onChange={() => onToggleSubtask(assignment.id, s.id)}
-              />
-              {s.text}
-            </label>
-            {s.doBy && <span className="do-by">Do by {prettyDate(s.doBy)}</span>}
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="Delete step"
-              onClick={() => onDeleteSubtask(assignment.id, s.id)}
-            >
-              ✕
-            </button>
-          </li>
-        ))}
+        {assignment.subtasks.map((s) =>
+          editingStepId === s.id ? (
+            <li key={s.id} className="subtask">
+              <form className="step-edit-form" onSubmit={saveStepEdit}>
+                <input
+                  aria-label="Step text"
+                  value={editStepText}
+                  onChange={(e) => setEditStepText(e.target.value)}
+                  onKeyDown={handleStepKey}
+                  autoFocus
+                />
+                <button type="submit">Save</button>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => setEditingStepId(null)}
+                >
+                  Cancel
+                </button>
+              </form>
+            </li>
+          ) : (
+            <li key={s.id} className="subtask">
+              <label className={s.done ? 'subtask-label done' : 'subtask-label'}>
+                <input
+                  type="checkbox"
+                  checked={s.done}
+                  onChange={() => onToggleSubtask(assignment.id, s.id)}
+                />
+                {s.text}
+              </label>
+              {s.doBy && (
+                <span className="do-by">Do by {prettyDate(s.doBy)}</span>
+              )}
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Edit step"
+                onClick={() => startStepEdit(s)}
+              >
+                ✎
+              </button>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Delete step"
+                onClick={() => onDeleteSubtask(assignment.id, s.id)}
+              >
+                ✕
+              </button>
+            </li>
+          )
+        )}
       </ul>
 
       <form className="subtask-form" onSubmit={handleAdd}>

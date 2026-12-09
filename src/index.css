@@ -259,3 +259,30 @@ textarea {
   color: #6b6b6b;
   white-space: nowrap;
 }
+.description {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+}
+
+.edit-form textarea {
+  flex-basis: 100%;
+  min-height: 70px;
+}
+
+.step-edit-form {
+  flex: 1;
+  flex-direction: row;
+  gap: 0.5rem;
+  margin-top: 0;
+}
+
+.step-edit-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem 0.6rem;
+}
+
+.step-edit-form button {
+  padding: 0.4rem 0.7rem;
+}
