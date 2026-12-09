@@ -111,3 +111,20 @@ Plain-language notes on what changed in Release 1 and why. Each entry is written
 **What:** Each card has an **Add to calendar** button next to Plan my days. It downloads a small `.ics` file, the standard calendar format that Google Calendar, Apple Calendar and Outlook all import. The file holds one all-day event on the deadline, titled "Due: *assignment name*", with the description and a reminder the day before. The file is built by a new `src/calendar.js`, which has only text-building logic and its own tests (`calendar.test.js`). The card just hands the text to the browser as a download.
 
 **Why:** An `.ics` file is like a printed invitation that any calendar app knows how to read. It needs no Google or Apple account, no login and no server, which keeps the "everything stays in the browser" promise. The format has fussy rules: Windows-style line endings, escaping commas and semicolons, splitting lines over 75 bytes, and an all-day event "ending" the next day. Those are handled and tested. I also checked a downloaded file with an independent calendar parser, which read the right date and title. Calendar code went in its own file, like `syllabus.js`, so `rules.js` stays focused on assignments and steps.
+
+## 16. The date finder: `src/syllabus.js`
+
+**What:** A new file with no screen code that takes plain syllabus text and returns two lists:
+- **dated:** lines that contain a due-date word *and* a date, with a cleaned-up title and the date as `YYYY-MM-DD`, sorted by date.
+- **undated:** lines with a due-date word but no date (like "Peer review assignment — date TBA"), so you can fill in a date or skip them.
+
+How it decides, step by step:
+1. **Split the text into lines.** Each line is judged on its own.
+2. **Look for a due-date word** as a whole word: due, deadline, exam, midterm, quiz, test, assignment, homework, project, paper, essay, report, presentation, final, submit, submission. "Residue" doesn't count as "due", and "contest" doesn't count as "test". No due word means the line is skipped, so "Oct 27 Fall break, no class" is ignored even though it has a date.
+3. **Look for dates** in these forms: `Dec 15`, `Dec. 15th`, `December 15, 2026`, `15 December 2026`, `2026-12-15`, `12/15`, `12/15/2026` and `12/15/26`. A range like `Dec 14-18` uses the first day. Impossible dates like Feb 30 are rejected.
+4. **Fill in a missing year** with the next time that date comes round. In August, "Jan 15" means next January. Today counts as upcoming, and Feb 29 jumps to the next leap year.
+5. **Build a title** by removing the date, weekday names, times ("at 11:59 pm"), "Week 3" labels, "TBA", and the words "due" and "deadline". If the line holds two sentences, it keeps the one with the due word ("Reading: Chapter 2. Quiz 1 in class" → "Quiz 1 in class").
+6. **Filter out undated noise:** a line with no date is only kept if it looks like a schedule item: 12 words or fewer, no `%` (grading tables), and not a full sentence ending in a full stop (policy text).
+7. **Remove duplicates** where the same title and date appear twice.
+
+**Why:** This is the "brain" of the feature, so it lives apart from the screens, the same way `rules.js` does. That makes it testable with plain text: 21 tests use a made-up syllabus covering every date format, a deadline with no date, lines with a date but no due word, grading percentages, policy sentences, impossible dates, the year rollover and leap years. It works like a highlighter pen with a checklist: for each line, "does it mention a deadline?" and "does it have a date?". Only lines with both get highlighted. The rules are simple on purpose. They're predictable and explainable, and the review screen lets a person fix anything they get wrong. See "Limits of the rule-based approach" below.
