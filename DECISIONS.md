@@ -163,3 +163,38 @@ The **Add N assignments** button always shows how many will be added. It hands t
 - Uploading the same file again added only the row I'd unticked the first time and skipped the other 8.
 - At phone width the rows stack, with the title on top and the date below, and the page never scrolls sideways.
 - Every new colour pair is above 6.5:1 contrast.
+
+## 19. Documentation for Release 2
+
+**What:** The README now explains the syllabus import (how it works, the privacy promise, the sample PDF and its limits), the due-soon banner and Add to calendar, with fresh screenshots. `CLAUDE.md` lists the new files and the "never upload the PDF" rule. This file gained the entries above and the limits below.
+
+**Why:** A feature nobody can find or explain might as well not exist. Writing the limits down is part of being honest about what the tool does.
+
+---
+
+## Limits of the rule-based approach
+
+The syllabus import uses fixed rules, not AI. That makes it fast, private, free, predictable and easy to test, and it's the main reason a review screen exists. These are the cases it gets wrong or can't handle, and why.
+
+**Reading the PDF**
+- **Scanned PDFs aren't supported.** A scan is a picture of text, not text. Reading it needs OCR (optical character recognition), which is heavy and error-prone. The app detects it and says so instead.
+- **Unusual layouts can scramble lines.** PDFs store text as positioned pieces, not lines. The app rebuilds lines by height on the page, which works for normal text and simple tables. Two-column pages, rotated text, or a table cell that wraps onto two lines can mix up or split items.
+- **Column detection is a guess.** A wide gap is treated as a new table column. Text spread out with wide spacing could be split wrongly, and very tight tables may not be split at all.
+
+**Finding deadlines**
+- **It depends on a word list.** A line needs a word like *due, exam, quiz, project, paper…* Deadlines named differently ("Problem set 3", "Lab 4", "Reading response") are missed unless the line also says "due". Adding more words catches more but also adds false alarms.
+- **Words don't mean deadlines.** "Final grades posted Dec 20" or "Quiz review session Oct 3" look like deadlines to the rules. The review screen is where a person catches these.
+- **One date per line.** If a line holds two deadlines ("Draft due 11/2, final due Dec 1"), only the first date is used, and the title may include both.
+- **Policy filtering is rough.** Lines without a date are kept only if they're short, have no `%` and don't end with a full stop. This drops most policy and grading text, but can also drop a real item written as a sentence, or keep a heading.
+
+**Understanding dates**
+- **Slash dates are read US-style (month/day).** `05/06` becomes May 6, never 5 June. Only when the first number can't be a month (`15/12`) is it read as day/month.
+- **Missing years are a guess.** A date with no year is taken as the next one coming up. A syllabus for a past term, or one read well before term starts, can get the wrong year. Each row shows the date so it can be fixed.
+- **Only the listed formats are understood.** Relative dates ("Week 5 Friday", "two weeks after the midterm"), "the 15th", and other languages aren't recognised. Ranges use the first day ("Dec 14-18" → Dec 14).
+- **"May" is also an ordinary word.** "You may 2…" could in theory be read as May 2. It's rare, because a number has to follow straight after.
+- **Times are dropped.** "11:59 pm" is removed from the title, and every assignment is a whole-day deadline.
+
+**Titles**
+- **Titles are cleaned by rules,** so some come out awkward ("Final exam, Room 101") or, in the worst case, "Untitled deadline". Every title is editable before adding.
+
+**How I'd improve it later:** support more date phrasings, let the user choose US or day/month dates, use the term start and end dates written in the syllabus to pick the year, and add optional OCR for scans. An AI model could handle messy layouts better, but it would cost money, need a server or an API key, and send the student's document elsewhere, which goes against this release's privacy promise.
