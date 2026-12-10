@@ -239,3 +239,21 @@ To prove the test isn't just passing by default, I switched security off on one 
 **What the policies say** (one for each action, on each table): *select*, *insert*, *update* and *delete* are allowed only when `auth.uid() = user_id`. Inserts and updates are also checked *after* the change (`with check`), so you can't create a row in someone else's name or hand yours over to them.
 
 **The key that ignores RLS:** Supabase also has a "service role" key that bypasses all of this, meant for trusted servers. It's never used anywhere in this app or repo. If it were ever put in the website, anyone could read everyone's data.
+
+## 21. A separate `src/supabase/` folder, and keeping secrets out
+
+**What:** All the code that talks to Supabase lives in `src/supabase/`:
+- **`config.js`** reads the two settings (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`) and decides whether accounts are switched on.
+- **`client.js`** creates the single connection, loading the Supabase library only when accounts are configured.
+- **`auth.js`** handles sign up, log in, log out, and watching who is logged in.
+- **`errors.js`** turns technical errors into plain messages.
+
+The screens never import the Supabase library directly; they only call these functions.
+
+- **No settings, no problem:** if the two values are missing, the app simply runs in guest mode. Tests, builds and a Vercel site without the settings all keep working.
+- **A guard against the wrong key:** if someone pastes the *secret* (service-role) key by mistake, `config.js` recognises it and refuses to switch accounts on, with a console warning. Both the new `sb_secret_…` style and the old JWT style with `"role": "service_role"` are spotted. That key bypasses Row Level Security, so it must never ship in a website.
+- **Files:** `.env.example` lists the two names with empty values and is committed. `.env.local` holds your real values and is ignored by git; the existing `.gitignore` already covered it, and I confirmed that with `git check-ignore`.
+- **Friendly errors:** "That email and password don't match", "An account with this email already exists", "That password is too weak", "Please confirm your email first", "Too many attempts", and "Can't reach the server" for offline. One subtle case: when email confirmation is on, Supabase deliberately doesn't say "this email is taken", so strangers can't use the sign-up form to discover who has an account. It quietly returns an empty result instead, and `auth.js` spots that and shows the "already exists" message.
+- **Tested:** 10 new tests cover the config check, the secret-key guard and the error messages.
+
+**Why:** Keeping the Supabase code in one folder is like wiring a house through one fuse box: if you ever switch providers, you rewire the box, not every room. The two values in `.env.local` are not secrets in the password sense, because Supabase designs them to be public, but keeping them out of git is good habit and lets each copy of the app (your laptop, Vercel) point at its own project.
