@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import AssignmentCard from './AssignmentCard'
 import DueSoonBanner from './DueSoonBanner'
 import SyllabusImport from './SyllabusImport'
@@ -6,8 +6,8 @@ import AccountBar from './AccountBar'
 import AuthPanel from './AuthPanel'
 import { useAuth } from './supabase/useAuth'
 import { logOut } from './supabase/auth'
+import { useAssignmentStore } from './useAssignmentStore'
 import {
-  parseSavedAssignments,
   cleanText,
   TEMPLATES,
   getTemplateSteps,
@@ -23,15 +23,18 @@ function App() {
   const [description, setDescription] = useState('')
   const [deadline, setDeadline] = useState('')
   const [template, setTemplate] = useState('')
-  const [assignments, setAssignments] = useState(() =>
-    parseSavedAssignments(localStorage.getItem('assignments'))
-  )
-
-  useEffect(() => {
-    localStorage.setItem('assignments', JSON.stringify(assignments))
-  }, [assignments])
+  const store = useAssignmentStore(user, ready)
+  const { assignments, setAssignments } = store
 
   async function handleLogOut() {
+    if (
+      store.hasUnsavedChanges &&
+      !window.confirm(
+        'Some changes haven’t been saved to your account yet. Log out anyway and lose them?'
+      )
+    ) {
+      return
+    }
     setAccountError('')
     const result = await logOut()
     if (result.error) setAccountError(result.error)
@@ -173,6 +176,7 @@ function App() {
           onLogIn={() => setAuthPanel('login')}
           onSignUp={() => setAuthPanel('signup')}
           onLogOut={handleLogOut}
+          saveState={store.status === 'loading' ? 'loading' : store.saveState}
         />
       )}
       {accountError && (
@@ -188,67 +192,96 @@ function App() {
         />
       )}
 
-      <DueSoonBanner assignments={assignments} />
+      {store.saveState === 'error' && (
+        <div className="save-error pinned" role="alert">
+          <p>
+            <strong>Couldn’t save your latest changes.</strong> They’re still here on
+            screen. {store.error}
+          </p>
+          <button type="button" onClick={store.retry}>
+            Try again
+          </button>
+        </div>
+      )}
 
-      <form onSubmit={handleSubmit}>
-        <label>
-          Assignment name
-          <input value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-
-        <label>
-          Description
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-        </label>
-
-        <label>
-          Deadline
-          <input
-            type="date"
-            value={deadline}
-            onChange={(e) => setDeadline(e.target.value)}
-          />
-        </label>
-
-        <label>
-          Start from a template (optional)
-          <select value={template} onChange={(e) => setTemplate(e.target.value)}>
-            <option value="">No template</option>
-            {Object.entries(TEMPLATES).map(([key, t]) => (
-              <option key={key} value={key}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <button type="submit">Add assignment</button>
-      </form>
-
-      <SyllabusImport onAddAssignments={importAssignments} />
-
-      <h2>Your assignments</h2>
-      {assignments.length === 0 ? (
-        <p>Nothing here yet. <br /> Add your first assignment above.</p>
+      {!ready || store.status === 'loading' ? (
+        <p className="loading" role="status">
+          {ready ? 'Loading your assignments…' : 'Loading…'}
+        </p>
+      ) : store.status === 'load-error' ? (
+        <div className="save-error" role="alert">
+          <p>
+            <strong>Couldn’t load your assignments.</strong> {store.error}
+          </p>
+          <button type="button" onClick={store.retry}>
+            Try again
+          </button>
+        </div>
       ) : (
-        <ul>
-          {sortedAssignments.map((a) => (
-            <AssignmentCard
-              key={a.id}
-              assignment={a}
-              onAddSubtask={addSubtask}
-              onToggleSubtask={toggleSubtask}
-              onEditSubtask={editSubtask}
-              onDeleteSubtask={deleteSubtask}
-              onDeleteAssignment={deleteAssignment}
-              onUpdateAssignment={updateAssignment}
-              onAddSubtasks={addSubtasks}
+        <>
+        <DueSoonBanner assignments={assignments} />
+
+        <form onSubmit={handleSubmit}>
+          <label>
+            Assignment name
+            <input value={name} onChange={(e) => setName(e.target.value)} />
+          </label>
+
+          <label>
+            Description
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
             />
-          ))}
-        </ul>
+          </label>
+
+          <label>
+            Deadline
+            <input
+              type="date"
+              value={deadline}
+              onChange={(e) => setDeadline(e.target.value)}
+            />
+          </label>
+
+          <label>
+            Start from a template (optional)
+            <select value={template} onChange={(e) => setTemplate(e.target.value)}>
+              <option value="">No template</option>
+              {Object.entries(TEMPLATES).map(([key, t]) => (
+                <option key={key} value={key}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <button type="submit">Add assignment</button>
+        </form>
+
+        <SyllabusImport onAddAssignments={importAssignments} />
+
+        <h2>Your assignments</h2>
+        {assignments.length === 0 ? (
+          <p>Nothing here yet. <br /> Add your first assignment above.</p>
+        ) : (
+          <ul>
+            {sortedAssignments.map((a) => (
+              <AssignmentCard
+                key={a.id}
+                assignment={a}
+                onAddSubtask={addSubtask}
+                onToggleSubtask={toggleSubtask}
+                onEditSubtask={editSubtask}
+                onDeleteSubtask={deleteSubtask}
+                onDeleteAssignment={deleteAssignment}
+                onUpdateAssignment={updateAssignment}
+                onAddSubtasks={addSubtasks}
+              />
+            ))}
+          </ul>
+        )}
+        </>
       )}
     </main>
   )

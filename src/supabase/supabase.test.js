@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { checkConfig, isSecretKey } from './config'
 import { friendlyAuthError, friendlyDataError, OFFLINE_MESSAGE } from './errors'
+import { assignmentToRow, stepToRow, rowsToAssignments } from './mapping'
+import { diffAssignments } from '../rules'
 
 // Builds a fake (unsigned, useless) JWT-shaped key with the given role.
 const fakeJwt = (role) =>
@@ -72,5 +74,42 @@ describe('friendlyDataError', () => {
     expect(friendlyDataError(new TypeError('Failed to fetch'))).toBe(OFFLINE_MESSAGE)
     expect(friendlyDataError({ code: 'PGRST301', message: 'JWT expired' })).toMatch(/log in again/)
     expect(friendlyDataError({ code: '23514', message: 'check constraint' })).toMatch(/server had a problem/)
+  })
+})
+
+describe('mapping between the app and the database', () => {
+  const app = [
+    {
+      id: 'a1',
+      name: 'Essay',
+      description: 'MLA',
+      deadline: '2027-01-10',
+      subtasks: [
+        { id: 's1', text: 'Research', done: true, doBy: '2027-01-02' },
+        { id: 's2', text: 'Draft', done: false },
+      ],
+    },
+    { id: 'a2', name: 'Lab', description: '', deadline: '2027-01-12', subtasks: [] },
+  ]
+
+  it('turns assignments and steps into rows and back without losing anything', () => {
+    const diff = diffAssignments([], app)
+    const assignmentRows = diff.upsertAssignments.map(assignmentToRow)
+    const stepRows = diff.upsertSteps.map(stepToRow)
+    expect(stepRows[0]).toEqual({
+      id: 's1', assignment_id: 'a1', text: 'Research', done: true, do_by: '2027-01-02', position: 0,
+    })
+    expect(stepRows[1].do_by).toBeNull()
+    expect(rowsToAssignments(assignmentRows, stepRows)).toEqual(app)
+  })
+
+  it('puts steps back in their saved order', () => {
+    const rows = [
+      { id: 's2', assignment_id: 'a1', text: 'Second', done: false, do_by: null, position: 1 },
+      { id: 's1', assignment_id: 'a1', text: 'First', done: false, do_by: null, position: 0 },
+    ]
+    const [a] = rowsToAssignments([{ id: 'a1', name: 'X', description: null, deadline: '2027-01-01' }], rows)
+    expect(a.subtasks.map((s) => s.text)).toEqual(['First', 'Second'])
+    expect(a.description).toBe('')
   })
 })

@@ -279,3 +279,24 @@ The screens never import the Supabase library directly; they only call these fun
 - logging out returns to guest.
 
 **Why:** Showing where data is saved, all the time, avoids the worst surprise a student could get: thinking their work is backed up when it isn't. It's like the "saved to cloud" label in Google Docs.
+
+## 23. Cloud saving, with loading and failed-save states
+
+**What:**
+- **`src/supabase/store.js`** loads your assignments and steps (two queries) and saves changes. **`src/supabase/mapping.js`** translates between the app's shape (`subtasks`, `doBy`) and the database's (`steps`, `do_by`, `position`).
+- **`src/useAssignmentStore.js`** is the switch: signed out, it saves to browser storage exactly as before; signed in, it loads from the cloud and saves there. Guest data and cloud data never mix. Logging in doesn't overwrite or upload the browser's guest list, and logging out brings it back untouched.
+- **Saving sends only what changed.** The hook remembers the list as it was at the last successful save. About 0.4 seconds after an edit, `diffAssignments` works out the differences (new, changed, re-ordered and deleted assignments and steps), and only those rows are sent. Every write is an "upsert" (insert-or-update), so repeating a save is harmless.
+- **When a save fails** (offline, server down, expired login), nothing on screen is undone. A message pinned to the bottom of the screen says "Couldn't save your latest changes. They're still here on screen", followed by the reason and a **Try again** button. The account bar says "Not saved". Because "last saved" didn't move, the next attempt sends *everything* not yet saved, not just the latest click. The browser also warns before closing the tab, and logging out asks first.
+- **Loading:** "Loading your assignments…" shows while the list arrives. If loading fails, a message with **Try again** replaces the list, rather than showing an empty list that looks like lost work.
+
+**Why:** Sending only the changes is like a bank sending today's transactions, not reprinting your whole statement: it's quicker, and it means two devices editing different things don't overwrite each other's work. Keeping unsaved changes on screen matters because losing a student's work is the one thing a planner must never do. The message is pinned to the bottom because the first version showed it at the top of the page, where nobody scrolled down to a step would see it. I caught that from a screenshot.
+
+**Tested end to end** with two separate browsers ("laptop" and "phone") and two accounts on a local Supabase:
+- an assignment with a template, a ticked step, an edited step and planned dates appeared identically on the second browser;
+- a step deleted on the phone was gone on the laptop after a refresh;
+- the second account saw none of the first's data, and the other way round;
+- with the network cut, a tick stayed on screen and the message appeared;
+- **Try again** saved it, once the network was back, and the other browser then saw it;
+- logging out brought back the browser's guest list, untouched.
+
+I also sent hand-made requests straight to the database, skipping the app, as the second user: reading, renaming and deleting the first user's assignment all returned nothing and changed nothing. A logged-out request was refused outright.

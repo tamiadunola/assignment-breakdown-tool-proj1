@@ -840,3 +840,60 @@ button:disabled {
     flex-direction: column;
   }
 }
+
+/* ---------- Loading and save errors ---------- */
+.loading {
+  margin: 2rem 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.save-error {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--danger);
+  border-left-width: 4px;
+  border-radius: 10px;
+  background: var(--danger-soft);
+  color: var(--text);
+}
+
+.save-error p {
+  flex: 1;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.save-error strong {
+  color: var(--danger);
+}
+
+.save-error button {
+  flex-shrink: 0;
+  padding: 0.45rem 0.9rem;
+}
+
+/* The failed-save message stays at the bottom of the screen, so it's seen
+   even when you're scrolled down to the step you just changed. */
+.save-error.pinned {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  z-index: 10;
+  width: min(640px, calc(100% - 2rem));
+  margin: 0;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  background: #2a1d20; /* solid, so text behind it doesn't show through */
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+@media (max-width: 520px) {
+  .save-error {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
