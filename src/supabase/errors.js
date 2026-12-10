@@ -13,7 +13,14 @@ const AUTH_MESSAGES = {
   signup_disabled: 'New sign-ups are turned off for this app right now.',
   email_provider_disabled: 'Email sign-in is turned off for this app right now.',
   user_banned: 'This account has been blocked.',
+  email_address_not_authorized:
+    'This app can’t send emails to that address yet. Supabase’s free email sender only emails the team members of the Supabase project. Use that email, or set up an email provider (SMTP) in Supabase.',
 }
+
+const SETUP_MESSAGE =
+  'The app’s connection settings are wrong. Check the Supabase URL and publishable key in Vercel, then redeploy.'
+const EMAIL_SEND_MESSAGE =
+  'Your account couldn’t be created because the confirmation email failed to send. Please wait a few minutes and try again.'
 
 export const OFFLINE_MESSAGE =
   'Can’t reach the server. Check your internet connection and try again.'
@@ -34,11 +41,19 @@ export function friendlyAuthError(error) {
   if (error.code && AUTH_MESSAGES[error.code]) return AUTH_MESSAGES[error.code]
   // Older servers send no code, only a message.
   const message = error.message ?? ''
+  if (/invalid api key|no api key/i.test(message) || error.code === 'bad_jwt') return SETUP_MESSAGE
+  if (/sending (confirmation|magic link|recovery)? ?email|send email/i.test(message)) {
+    return EMAIL_SEND_MESSAGE
+  }
+  if (/email address not authorized/i.test(message)) return AUTH_MESSAGES.email_address_not_authorized
   if (/invalid login credentials/i.test(message)) return AUTH_MESSAGES.invalid_credentials
   if (/already (been )?registered|already exists/i.test(message)) return AUTH_MESSAGES.email_exists
   if (/password should be|weak password/i.test(message)) return AUTH_MESSAGES.weak_password
   if (/email not confirmed/i.test(message)) return AUTH_MESSAGES.email_not_confirmed
   if (/rate limit/i.test(message)) return AUTH_MESSAGES.over_request_rate_limit
+  // Leave the technical details in the browser console (F12) for whoever is
+  // fixing it. This is Supabase's error text only; no keys or passwords.
+  console.warn('Unrecognised Supabase auth error:', error.status, error.code, message)
   return 'Something went wrong. Please try again.'
 }
 

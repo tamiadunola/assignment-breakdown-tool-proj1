@@ -323,6 +323,17 @@ I also sent hand-made requests straight to the database, skipping the app, as th
 - **Privacy re-checked while logged in:** reading a syllabus sent nothing to the server. Adding its 9 deadlines sent one small request (about 1.3 kB) with just the assignment rows; the PDF itself is 28 kB.
 - **Docs:** the README explains guest mode, accounts, the import offer, failed saves and privacy, with a phone screenshot, plus how to turn accounts on locally and on Vercel. `CLAUDE.md` now lists the new files and the rules: Supabase code stays in `src/supabase/`, every new table needs RLS and a test, the service-role key is never used, and guest mode must keep working.
 
+## 26. Clearer sign-up errors on the real Supabase project
+
+**What:** On the live Vercel site, sign-up showed only "Something went wrong. Please try again." The app now names the common real-world causes:
+- **Email address not allowed:** Supabase's free email sender only emails people on the Supabase project's team. Signing up with any other address now says so and suggests using that email or adding an email provider (SMTP).
+- **Wrong connection settings** (a mistyped key or URL in Vercel): it now says to check the two values and redeploy.
+- **The confirmation email failed to send:** it now says so and asks you to wait and try again.
+
+Anything still unrecognised keeps the general message, and the technical reason is written to the browser console (F12 → Console) for whoever fixes it. That's Supabase's error text only, never a key or password.
+
+**Why:** A vague error is like a car's "check engine" light with no code: you know something's wrong but not where to look. Tests cover each new message.
+
 ## Limits and next steps for accounts
 
 - **No live sync between open tabs or devices.** Another device sees changes when it loads or refreshes, not instantly. Supabase Realtime could add this later.

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { checkConfig, isSecretKey } from './config'
 import { friendlyAuthError, friendlyDataError, OFFLINE_MESSAGE } from './errors'
 import { assignmentToRow, stepToRow, rowsToAssignments } from './mapping'
@@ -58,12 +58,22 @@ describe('friendlyAuthError', () => {
     expect(friendlyAuthError({ message: 'User already registered' })).toMatch(/already exists/)
   })
 
+  it('explains setup problems instead of a vague message', () => {
+    expect(friendlyAuthError({ code: 'email_address_not_authorized' })).toMatch(/team members/)
+    expect(friendlyAuthError({ message: 'Email address not authorized' })).toMatch(/team members/)
+    expect(friendlyAuthError({ status: 401, message: 'Invalid API key' })).toMatch(/connection settings/)
+    expect(
+      friendlyAuthError({ status: 500, code: 'unexpected_failure', message: 'Error sending confirmation email' })
+    ).toMatch(/confirmation email failed/)
+  })
+
   it('recognises being offline', () => {
     expect(friendlyAuthError({ name: 'AuthRetryableFetchError', status: 0 })).toBe(OFFLINE_MESSAGE)
     expect(friendlyAuthError(new TypeError('Failed to fetch'))).toBe(OFFLINE_MESSAGE)
   })
 
   it('has a safe fallback and nothing for no error', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
     expect(friendlyAuthError({ code: 'something_new' })).toBe('Something went wrong. Please try again.')
     expect(friendlyAuthError(null)).toBe('')
   })
