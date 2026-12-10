@@ -1,9 +1,14 @@
 # Assignment Breakdown
 
-A React + Vite web app that helps students break big assignments into small steps, and can import due dates from a syllabus PDF. Plain CSS, no backend yet. Data saves in the browser (localStorage). PDFs are read in the browser with PDF.js and must never be uploaded anywhere.
+A React + Vite web app that helps students break big assignments into small steps, and can import due dates from a syllabus PDF. Plain CSS. Guests save in the browser (localStorage); logged-in users save to Supabase (Auth + Postgres with Row Level Security). PDFs are read in the browser with PDF.js and must never be uploaded anywhere.
 
 ## Files
 - src/App.jsx: the page, the form, and all the data functions
+- src/AccountBar.jsx, src/AuthPanel.jsx: account bar (guest / logged in, save status) and log in / sign up form
+- src/ImportOffer.jsx: "import this browser's assignments?" panel shown after login
+- src/useAssignmentStore.js: chooses where the list is saved (localStorage for guests, Supabase when logged in); diff-based saving, load/save error states, retry
+- src/supabase/: ALL Supabase code (config + secret-key guard, client, auth, store, row mapping, friendly errors, useAuth). Screens never import @supabase/supabase-js directly
+- supabase/migrations/: database tables and RLS policies (SQL); supabase/tests + scripts/test-db.sh: RLS test (`npm run test:db`, needs local PostgreSQL)
 - src/AssignmentCard.jsx: one assignment card (includes Add to calendar)
 - src/DueSoonBanner.jsx: banner listing overdue and due-within-3-days assignments
 - src/SyllabusImport.jsx: Upload syllabus button and the review screen
@@ -19,6 +24,9 @@ A React + Vite web app that helps students break big assignments into small step
 ## How to work
 - Keep the logic in rules.js, syllabus.js, pdfText.js and calendar.js, and the screen code in the components.
 - Badge and banner wording both come from dueStatus in rules.js; don't duplicate it.
+- Supabase settings live in .env.local (git-ignored); .env.example has names only. Only the publishable/anon key may be used in the front end; never the service_role / secret key, and never commit real values.
+- Any new table needs Row Level Security on, with policies limited to `auth.uid() = user_id`, and a test in supabase/tests/rls_test.sql.
+- Guest mode must keep working with no Supabase settings at all.
 - Explain changes in simple language, using analogies.
 - Keep each task finite. Say what "done" looks like before starting.
-- Do not add a backend, accounts, or AI unless asked.
+- Do not add AI, groups, sharing, payments, or a server of our own unless asked.

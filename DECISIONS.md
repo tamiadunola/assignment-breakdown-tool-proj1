@@ -315,3 +315,19 @@ I also sent hand-made requests straight to the database, skipping the app, as th
 - **Import:** the offer showed the right count; the account was empty until I clicked; after importing, a second browser saw both assignments with the steps, tick and description; the offer didn't come back after logging in again; and the guest copy was still there after logging out.
 - **Decline:** nothing was imported, and the offer stayed gone after a refresh.
 - **Duplicates:** with "history ESSAY" already in the account on the same date, importing added only the lab report and said it skipped 1.
+
+## 25. Guest mode re-checked, privacy re-checked, and documentation
+
+**What:**
+- **Guest mode re-checked:** I re-ran the browser checks from Releases 1 and 2 on a build with no Supabase settings: broken saved data, editing, templates, planning, the overdue notice, cheers, the due-soon banner, and the syllabus upload with a good, a scanned and a broken PDF. All of it behaves as before, and no account bar appears. Three of the old check scripts needed their selectors updated for screens Release 2 had changed; the app itself didn't need changing.
+- **Privacy re-checked while logged in:** reading a syllabus sent nothing to the server. Adding its 9 deadlines sent one small request (about 1.3 kB) with just the assignment rows; the PDF itself is 28 kB.
+- **Docs:** the README explains guest mode, accounts, the import offer, failed saves and privacy, with a phone screenshot, plus how to turn accounts on locally and on Vercel. `CLAUDE.md` now lists the new files and the rules: Supabase code stays in `src/supabase/`, every new table needs RLS and a test, the service-role key is never used, and guest mode must keep working.
+
+## Limits and next steps for accounts
+
+- **No live sync between open tabs or devices.** Another device sees changes when it loads or refreshes, not instantly. Supabase Realtime could add this later.
+- **Last save wins.** If the same step is edited on two devices before either refreshes, the later save replaces the earlier one. Edits to *different* things don't clash, because only changed rows are sent.
+- **No password reset yet.** It needs email-link handling and a "choose a new password" screen.
+- **The free email service is limited.** Supabase's built-in email sender only sends a few emails per hour and isn't meant for real use. A public launch would need a proper email provider (SMTP) in Supabase's settings.
+- **The import offer is answered once per account per browser.** If you decline and later add more guest assignments in that browser, it won't ask again.
+- **Offline editing isn't stored.** While logged in and offline, changes stay on screen (with the warning) but aren't saved anywhere until **Try again** succeeds. Closing the tab first loses them, which is why the browser asks before closing.
