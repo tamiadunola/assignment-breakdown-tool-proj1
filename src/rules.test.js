@@ -23,6 +23,7 @@ import {
   newId,
   diffAssignments,
   hasChanges,
+  shouldOfferImport,
 } from './rules'
 
 describe('splitOutline', () => {
@@ -325,5 +326,15 @@ describe('diffAssignments', () => {
       { id: 's4', assignmentId: 'a1', text: 'Proofread', done: false, doBy: null, position: 1 },
     ])
     expect(diff.deleteStepIds).toEqual(['s1'])
+  })
+})
+
+describe('shouldOfferImport', () => {
+  const guest = [{ id: 1, name: 'Essay', deadline: '2027-01-01', subtasks: [] }]
+  it('offers only when there is guest data and no earlier answer', () => {
+    expect(shouldOfferImport(guest, null)).toBe(true)
+    expect(shouldOfferImport([], null)).toBe(false)
+    expect(shouldOfferImport(guest, 'declined')).toBe(false)
+    expect(shouldOfferImport(guest, 'imported')).toBe(false)
   })
 })

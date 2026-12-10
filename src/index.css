@@ -897,3 +897,43 @@ button:disabled {
     align-items: stretch;
   }
 }
+
+/* ---------- Import offer ---------- */
+.import-offer {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.import-offer h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+  color: var(--gold);
+}
+
+.import-offer p {
+  margin: 0 0 0.6rem;
+  font-size: 0.9rem;
+}
+
+.import-note {
+  color: var(--muted);
+}
+
+.import-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.import-done {
+  margin-top: 1rem;
+}
+
+@media (max-width: 520px) {
+  .import-actions {
+    flex-direction: column;
+  }
+}

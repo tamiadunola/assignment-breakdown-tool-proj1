@@ -300,3 +300,18 @@ The screens never import the Supabase library directly; they only call these fun
 - logging out brought back the browser's guest list, untouched.
 
 I also sent hand-made requests straight to the database, skipping the app, as the second user: reading, renaming and deleting the first user's assignment all returned nothing and changed nothing. A logged-out request was refused outright.
+
+## 24. Offering to import this browser's assignments
+
+**What:** After you log in, if this browser has assignments you made as a guest, a gold-edged panel asks: "Bring your assignments with you? This browser has 2 assignments you made as a guest…" It has two buttons, **Import 2 assignments** and **Don't import**.
+- **Nothing moves until you click.** I checked that the account was still empty while the offer was showing.
+- **Import** copies the assignments, with their steps, ticks, do-by dates and descriptions, into your account. It gives them new cloud IDs, skips anything already in the account with the same name and deadline (ignoring capital letters), and reports, for example, "Imported 1 assignment, skipped 1 you already had." The normal cloud saving then sends them, so a failed import shows the same "Couldn't save" message and **Try again**.
+- **The browser's guest copy is left as it is,** like a backup. Logging out still shows it.
+- **Your answer is remembered** for that account in that browser, so the offer doesn't nag you on every login. Browsers with no guest assignments never see it. The decision rule is `shouldOfferImport` in `rules.js`, with a test.
+
+**Why:** Moving someone's data without asking is a surprise, even when it's helpful: they may have been trying the app with made-up homework. It's like a removal company asking which boxes to bring instead of loading everything. Skipping duplicates means importing after you've already added a few things by hand doesn't create copies.
+
+**Tested end to end on the local Supabase:**
+- **Import:** the offer showed the right count; the account was empty until I clicked; after importing, a second browser saw both assignments with the steps, tick and description; the offer didn't come back after logging in again; and the guest copy was still there after logging out.
+- **Decline:** nothing was imported, and the offer stayed gone after a refresh.
+- **Duplicates:** with "history ESSAY" already in the account on the same date, importing added only the lab report and said it skipped 1.

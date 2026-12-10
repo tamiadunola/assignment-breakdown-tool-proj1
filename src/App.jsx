@@ -6,14 +6,19 @@ import AccountBar from './AccountBar'
 import AuthPanel from './AuthPanel'
 import { useAuth } from './supabase/useAuth'
 import { logOut } from './supabase/auth'
-import { useAssignmentStore } from './useAssignmentStore'
+import ImportOffer from './ImportOffer'
+import { useAssignmentStore, readGuestAssignments } from './useAssignmentStore'
 import {
   cleanText,
   TEMPLATES,
   getTemplateSteps,
   addImportedAssignments,
   newId,
+  shouldOfferImport,
 } from './rules'
+
+// Remembers, per account and per browser, whether the import offer was answered.
+const importAnswerKey = (userId) => `importOffer:${userId}`
 
 function App() {
   const { user, ready, cloudEnabled } = useAuth()
@@ -25,6 +30,38 @@ function App() {
   const [template, setTemplate] = useState('')
   const store = useAssignmentStore(user, ready)
   const { assignments, setAssignments } = store
+  const [importAnswers, setImportAnswers] = useState({})
+  const [importMessage, setImportMessage] = useState('')
+
+  const guestAssignments = store.isCloud ? readGuestAssignments() : []
+  const importAnswer =
+    user &&
+    (importAnswers[user.id] ?? localStorage.getItem(importAnswerKey(user.id)))
+  const offerImport =
+    store.isCloud &&
+    store.status === 'ready' &&
+    shouldOfferImport(guestAssignments, importAnswer)
+
+  function answerImport(answer) {
+    localStorage.setItem(importAnswerKey(user.id), answer)
+    setImportAnswers((current) => ({ ...current, [user.id]: answer }))
+  }
+
+  function handleImportGuest() {
+    const result = addImportedAssignments(assignments, guestAssignments)
+    setAssignments(result.assignments)
+    answerImport('imported')
+    const parts = [`Imported ${result.added} assignment${result.added === 1 ? '' : 's'}`]
+    if (result.skipped > 0) {
+      parts.push(`skipped ${result.skipped} you already had`)
+    }
+    setImportMessage(parts.join(', ') + '.')
+  }
+
+  function handleSkipImport() {
+    answerImport('declined')
+    setImportMessage('')
+  }
 
   async function handleLogOut() {
     if (
@@ -36,6 +73,7 @@ function App() {
       return
     }
     setAccountError('')
+    setImportMessage('')
     const result = await logOut()
     if (result.error) setAccountError(result.error)
   }
@@ -219,68 +257,81 @@ function App() {
         </div>
       ) : (
         <>
-        <DueSoonBanner assignments={assignments} />
-
-        <form onSubmit={handleSubmit}>
-          <label>
-            Assignment name
-            <input value={name} onChange={(e) => setName(e.target.value)} />
-          </label>
-
-          <label>
-            Description
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+          {offerImport && (
+            <ImportOffer
+              count={guestAssignments.length}
+              onImport={handleImportGuest}
+              onSkip={handleSkipImport}
             />
-          </label>
+          )}
+          {importMessage && (
+            <p className="outline-message import-done" role="status">
+              {importMessage}
+            </p>
+          )}
 
-          <label>
-            Deadline
-            <input
-              type="date"
-              value={deadline}
-              onChange={(e) => setDeadline(e.target.value)}
-            />
-          </label>
+          <DueSoonBanner assignments={assignments} />
 
-          <label>
-            Start from a template (optional)
-            <select value={template} onChange={(e) => setTemplate(e.target.value)}>
-              <option value="">No template</option>
-              {Object.entries(TEMPLATES).map(([key, t]) => (
-                <option key={key} value={key}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <form onSubmit={handleSubmit}>
+            <label>
+              Assignment name
+              <input value={name} onChange={(e) => setName(e.target.value)} />
+            </label>
 
-          <button type="submit">Add assignment</button>
-        </form>
-
-        <SyllabusImport onAddAssignments={importAssignments} />
-
-        <h2>Your assignments</h2>
-        {assignments.length === 0 ? (
-          <p>Nothing here yet. <br /> Add your first assignment above.</p>
-        ) : (
-          <ul>
-            {sortedAssignments.map((a) => (
-              <AssignmentCard
-                key={a.id}
-                assignment={a}
-                onAddSubtask={addSubtask}
-                onToggleSubtask={toggleSubtask}
-                onEditSubtask={editSubtask}
-                onDeleteSubtask={deleteSubtask}
-                onDeleteAssignment={deleteAssignment}
-                onUpdateAssignment={updateAssignment}
-                onAddSubtasks={addSubtasks}
+            <label>
+              Description
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
               />
-            ))}
-          </ul>
-        )}
+            </label>
+
+            <label>
+              Deadline
+              <input
+                type="date"
+                value={deadline}
+                onChange={(e) => setDeadline(e.target.value)}
+              />
+            </label>
+
+            <label>
+              Start from a template (optional)
+              <select value={template} onChange={(e) => setTemplate(e.target.value)}>
+                <option value="">No template</option>
+                {Object.entries(TEMPLATES).map(([key, t]) => (
+                  <option key={key} value={key}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <button type="submit">Add assignment</button>
+          </form>
+
+          <SyllabusImport onAddAssignments={importAssignments} />
+
+          <h2>Your assignments</h2>
+          {assignments.length === 0 ? (
+            <p>Nothing here yet. <br /> Add your first assignment above.</p>
+          ) : (
+            <ul>
+              {sortedAssignments.map((a) => (
+                <AssignmentCard
+                  key={a.id}
+                  assignment={a}
+                  onAddSubtask={addSubtask}
+                  onToggleSubtask={toggleSubtask}
+                  onEditSubtask={editSubtask}
+                  onDeleteSubtask={deleteSubtask}
+                  onDeleteAssignment={deleteAssignment}
+                  onUpdateAssignment={updateAssignment}
+                  onAddSubtasks={addSubtasks}
+                />
+              ))}
+            </ul>
+          )}
         </>
       )}
     </main>

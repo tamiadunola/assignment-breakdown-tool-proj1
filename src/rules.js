@@ -446,3 +446,9 @@ export function hasChanges(diff) {
     0
   )
 }
+
+// Whether to offer importing this browser's guest assignments into an
+// account: only if there are some, and only if this account hasn't answered.
+export function shouldOfferImport(guestAssignments, previousAnswer) {
+  return guestAssignments.length > 0 && !previousAnswer
+}
