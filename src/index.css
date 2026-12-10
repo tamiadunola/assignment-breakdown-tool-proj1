@@ -706,3 +706,137 @@ button:disabled {
     overflow-wrap: anywhere;
   }
 }
+
+/* ---------- Account bar and log in panel ---------- */
+.account-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 0.9rem;
+}
+
+.account-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.account-status strong {
+  color: var(--text);
+}
+
+.account-email {
+  overflow-wrap: anywhere;
+}
+
+.save-state.error {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.account-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.account-actions button {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.auth-panel {
+  margin-top: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--pink);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.auth-panel h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.auth-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.auth-tab {
+  flex: 1;
+  padding: 0.45rem;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.auth-tab.active {
+  background: var(--pink);
+  color: var(--on-pink);
+}
+
+.auth-intro {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.auth-form {
+  margin-top: 0.75rem;
+}
+
+.password-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.password-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.password-row button {
+  padding: 0.4rem 0.8rem;
+}
+
+.field-hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.auth-form .notice {
+  margin: 0;
+}
+
+.auth-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+@media (max-width: 520px) {
+  .account-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .account-actions button {
+    flex: 1;
+  }
+
+  .auth-actions {
+    flex-direction: column;
+  }
+}

@@ -257,3 +257,25 @@ The screens never import the Supabase library directly; they only call these fun
 - **Tested:** 10 new tests cover the config check, the secret-key guard and the error messages.
 
 **Why:** Keeping the Supabase code in one folder is like wiring a house through one fuse box: if you ever switch providers, you rewire the box, not every room. The two values in `.env.local` are not secrets in the password sense, because Supabase designs them to be public, but keeping them out of git is good habit and lets each copy of the app (your laptop, Vercel) point at its own project.
+
+## 22. Sign up, log in and log out
+
+**What:**
+- **Account bar:** a new bar under the title shows where your work is saved. As a guest it reads "Guest · saved in this browser only", with **Log in** and **Sign up** buttons. Logged in, it shows your email, the save status and **Log out**.
+- **The form:** the buttons open a small panel with *Log in* / *Sign up* tabs, an email field, and a password field with a **Show** button. Sign-up passwords need at least 8 characters, checked before anything is sent.
+- **Email confirmation:** after signing up, the panel says "Check your email" and names the address. Logging in before confirming gives "Please confirm your email first".
+- **Errors:** come from `src/supabase/errors.js`, so they're plain and specific.
+- **Not set up:** if Supabase isn't configured, the bar doesn't appear and the app is exactly the guest app from Release 2.
+- **UUIDs:** new assignments and steps now get random UUIDs (like `3f2a…-…`) instead of time-based numbers, because that's what the cloud database uses. `newId()` in `rules.js` makes them, with a fallback for browsers that lack `crypto.randomUUID`. Existing guest data with number IDs keeps working.
+- **Groundwork for cloud saving:** `diffAssignments` compares two versions of the list and returns only what changed. It's tested here and used in the next step.
+
+**Tested end to end against a real Supabase,** running locally in Docker with a test inbox catching the emails:
+- a short password is caught;
+- sign-up sends a confirmation email;
+- logging in before confirming is refused with the right message;
+- a wrong password gets "That email and password don't match";
+- the correct password logs in, and the login survives a page refresh;
+- signing up again with the same email, even in capitals, gets "An account with this email already exists";
+- logging out returns to guest.
+
+**Why:** Showing where data is saved, all the time, avoids the worst surprise a student could get: thinking their work is backed up when it isn't. It's like the "saved to cloud" label in Google Docs.

@@ -331,11 +331,11 @@ function sameAssignment(a, name, deadline) {
   return a.deadline === deadline && cleanText(a.name).toLowerCase() === cleanText(name).toLowerCase()
 }
 
-// Adds new assignments from a list of { name, deadline, description } items,
+// Adds new assignments from a list of { name, deadline, description, subtasks? } items,
 // skipping any that already exist with the same name (ignoring capitals and
 // extra spaces) and the same deadline, and repeats within the list itself.
 // Returns the new full list and how many were added and skipped.
-export function addImportedAssignments(existing, items, firstId = Date.now()) {
+export function addImportedAssignments(existing, items, makeId = newId) {
   const result = [...existing]
   let added = 0
   let skipped = 0
@@ -348,14 +348,101 @@ export function addImportedAssignments(existing, items, firstId = Date.now()) {
       continue
     }
     result.push({
-      id: firstId + added,
+      id: makeId(),
       name,
       description: (item.description ?? '').trim(),
       deadline: item.deadline,
-      subtasks: [],
+      // Steps come along when importing from this browser into an account.
+      subtasks: (item.subtasks ?? []).map((s) => ({ ...s, id: makeId() })),
     })
     added++
   }
 
   return { assignments: result, added, skipped }
+}
+
+
+// ---------- IDs and saving changes ----------
+
+// A random unique ID (a UUID), the kind the cloud database uses. Works even
+// where crypto.randomUUID isn't available (e.g. a phone testing over plain http).
+export function newId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID()
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6] & 0x0f) | 0x40 // version 4
+  bytes[8] = (bytes[8] & 0x3f) | 0x80 // variant
+  const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
+function flatSteps(assignments) {
+  const map = new Map()
+  for (const a of assignments) {
+    a.subtasks.forEach((s, position) => {
+      map.set(s.id, {
+        id: s.id,
+        assignmentId: a.id,
+        text: s.text,
+        done: Boolean(s.done),
+        doBy: s.doBy ?? null,
+        position,
+      })
+    })
+  }
+  return map
+}
+
+function sameStep(x, y) {
+  return (
+    x.assignmentId === y.assignmentId &&
+    x.text === y.text &&
+    x.done === y.done &&
+    x.doBy === y.doBy &&
+    x.position === y.position
+  )
+}
+
+// Compares the last saved list with the current one and returns only what
+// changed, so a save sends a few rows instead of everything:
+// { upsertAssignments, upsertSteps, deleteStepIds, deleteAssignmentIds }
+export function diffAssignments(saved, current) {
+  const savedById = new Map(saved.map((a) => [a.id, a]))
+  const currentIds = new Set(current.map((a) => a.id))
+
+  const upsertAssignments = current.filter((a) => {
+    const old = savedById.get(a.id)
+    return (
+      !old ||
+      old.name !== a.name ||
+      (old.description ?? '') !== (a.description ?? '') ||
+      old.deadline !== a.deadline
+    )
+  })
+  const deleteAssignmentIds = saved
+    .filter((a) => !currentIds.has(a.id))
+    .map((a) => a.id)
+
+  const savedSteps = flatSteps(saved)
+  const currentSteps = flatSteps(current)
+  const upsertSteps = [...currentSteps.values()].filter((s) => {
+    const old = savedSteps.get(s.id)
+    return !old || !sameStep(old, s)
+  })
+  // Steps of a deleted assignment are removed by the database automatically.
+  const deleted = new Set(deleteAssignmentIds)
+  const deleteStepIds = [...savedSteps.values()]
+    .filter((s) => !currentSteps.has(s.id) && !deleted.has(s.assignmentId))
+    .map((s) => s.id)
+
+  return { upsertAssignments, upsertSteps, deleteStepIds, deleteAssignmentIds }
+}
+
+export function hasChanges(diff) {
+  return (
+    diff.upsertAssignments.length +
+      diff.upsertSteps.length +
+      diff.deleteStepIds.length +
+      diff.deleteAssignmentIds.length >
+    0
+  )
 }

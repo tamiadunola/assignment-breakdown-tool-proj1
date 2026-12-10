@@ -20,6 +20,9 @@ import {
   dueStatus,
   dueSoonList,
   addImportedAssignments,
+  newId,
+  diffAssignments,
+  hasChanges,
 } from './rules'
 
 describe('splitOutline', () => {
@@ -213,6 +216,12 @@ describe('deadlines', () => {
   })
 })
 
+// Gives 100, 101, 102... so IDs in tests are predictable.
+const counter = (start) => {
+  let n = start
+  return () => n++
+}
+
 describe('addImportedAssignments', () => {
   const existing = [
     { id: 1, name: 'Quiz 1', description: '', deadline: '2027-01-19', subtasks: [] },
@@ -227,7 +236,7 @@ describe('addImportedAssignments', () => {
         { name: 'Lab report 1', deadline: '2027-01-26', description: 'From syllabus' },
         { name: 'Lab report 1', deadline: '2027-01-26' }, // repeated in the list
       ],
-      100
+      counter(100)
     )
     expect(result.added).toBe(2)
     expect(result.skipped).toBe(2)
@@ -247,5 +256,74 @@ describe('addImportedAssignments', () => {
     expect(result.added).toBe(0)
     expect(result.assignments).toEqual(existing)
     expect(result.assignments).not.toBe(existing)
+  })
+})
+
+describe('addImportedAssignments with steps', () => {
+  it('brings steps along with fresh ids, keeping their text and ticks', () => {
+    const result = addImportedAssignments(
+      [],
+      [{ name: 'Essay', deadline: '2027-01-01', subtasks: [{ id: 7, text: 'Draft', done: true, doBy: '2026-12-20' }] }],
+      counter(1)
+    )
+    expect(result.assignments[0]).toMatchObject({
+      id: 1,
+      subtasks: [{ id: 2, text: 'Draft', done: true, doBy: '2026-12-20' }],
+    })
+  })
+})
+
+describe('newId', () => {
+  it('makes different UUIDs every time', () => {
+    const a = newId()
+    const b = newId()
+    expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    expect(a).not.toBe(b)
+  })
+})
+
+describe('diffAssignments', () => {
+  const step = (id, text, extra = {}) => ({ id, text, done: false, ...extra })
+  const saved = [
+    { id: 'a1', name: 'Essay', description: '', deadline: '2027-01-10', subtasks: [step('s1', 'Research'), step('s2', 'Draft')] },
+    { id: 'a2', name: 'Lab', description: '', deadline: '2027-01-12', subtasks: [step('s3', 'Collect data')] },
+  ]
+
+  it('finds nothing when nothing changed', () => {
+    const diff = diffAssignments(saved, structuredClone(saved))
+    expect(hasChanges(diff)).toBe(false)
+  })
+
+  it('treats a missing do-by date and an empty one as the same', () => {
+    const current = structuredClone(saved)
+    current[0].subtasks[0].doBy = null
+    expect(hasChanges(diffAssignments(saved, current))).toBe(false)
+  })
+
+  it('finds a new, a changed and a deleted assignment', () => {
+    const current = [
+      { ...saved[0], name: 'Essay v2' },
+      { id: 'a3', name: 'Quiz', description: '', deadline: '2027-01-20', subtasks: [] },
+    ]
+    const diff = diffAssignments(saved, current)
+    expect(diff.upsertAssignments.map((a) => a.id)).toEqual(['a1', 'a3'])
+    expect(diff.deleteAssignmentIds).toEqual(['a2'])
+    // a2's step is removed by the database along with a2, so it isn't listed.
+    expect(diff.deleteStepIds).toEqual([])
+  })
+
+  it('finds ticked, edited, re-ordered, added and deleted steps', () => {
+    const current = structuredClone(saved)
+    current[0].subtasks = [
+      step('s2', 'Draft', { done: true }), // ticked and moved to first place
+      step('s4', 'Proofread'), // new
+    ] // s1 deleted
+    const diff = diffAssignments(saved, current)
+    expect(diff.upsertAssignments).toEqual([])
+    expect(diff.upsertSteps).toEqual([
+      { id: 's2', assignmentId: 'a1', text: 'Draft', done: true, doBy: null, position: 0 },
+      { id: 's4', assignmentId: 'a1', text: 'Proofread', done: false, doBy: null, position: 1 },
+    ])
+    expect(diff.deleteStepIds).toEqual(['s1'])
   })
 })

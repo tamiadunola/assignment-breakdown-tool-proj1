@@ -2,15 +2,23 @@ import { useState, useEffect } from 'react'
 import AssignmentCard from './AssignmentCard'
 import DueSoonBanner from './DueSoonBanner'
 import SyllabusImport from './SyllabusImport'
+import AccountBar from './AccountBar'
+import AuthPanel from './AuthPanel'
+import { useAuth } from './supabase/useAuth'
+import { logOut } from './supabase/auth'
 import {
   parseSavedAssignments,
   cleanText,
   TEMPLATES,
   getTemplateSteps,
   addImportedAssignments,
+  newId,
 } from './rules'
 
 function App() {
+  const { user, ready, cloudEnabled } = useAuth()
+  const [authPanel, setAuthPanel] = useState(null) // null | 'login' | 'signup'
+  const [accountError, setAccountError] = useState('')
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [deadline, setDeadline] = useState('')
@@ -23,18 +31,24 @@ function App() {
     localStorage.setItem('assignments', JSON.stringify(assignments))
   }, [assignments])
 
+  async function handleLogOut() {
+    setAccountError('')
+    const result = await logOut()
+    if (result.error) setAccountError(result.error)
+  }
+
   function handleSubmit(e) {
     e.preventDefault()
     const cleanName = cleanText(name)
     if (cleanName === '' || deadline === '') return
 
     const newAssignment = {
-      id: Date.now(),
+      id: newId(),
       name: cleanName,
       description: description.trim(),
       deadline: deadline,
-      subtasks: getTemplateSteps(template).map((text, i) => ({
-        id: Date.now() + i + 1,
+      subtasks: getTemplateSteps(template).map((text) => ({
+        id: newId(),
         text,
         done: false,
       })),
@@ -50,7 +64,7 @@ function App() {
   // Adds the rows chosen on the syllabus review screen, skipping duplicates.
   // Returns the counts so the review screen can report them.
   function importAssignments(items) {
-    const result = addImportedAssignments(assignments, items, Date.now())
+    const result = addImportedAssignments(assignments, items)
     setAssignments(result.assignments)
     return { added: result.added, skipped: result.skipped }
   }
@@ -58,7 +72,7 @@ function App() {
   function addSubtask(assignmentId, text) {
     const cleaned = cleanText(text)
     if (cleaned === '') return
-    const newSubtask = { id: Date.now(), text: cleaned, done: false }
+    const newSubtask = { id: newId(), text: cleaned, done: false }
 
     setAssignments(
       assignments.map((a) =>
@@ -73,8 +87,8 @@ function App() {
     const newSubtasks = texts
       .map(cleanText)
       .filter((t) => t !== '')
-      .map((t, i) => ({
-        id: Date.now() + i,
+      .map((t) => ({
+        id: newId(),
         text: t,
         done: false,
       }))
@@ -151,6 +165,28 @@ function App() {
     <main>
       <h1>Assignment Breakdown</h1>
       <p>Turn big assignments into small, doable steps.</p>
+
+      {cloudEnabled && (
+        <AccountBar
+          user={user}
+          ready={ready}
+          onLogIn={() => setAuthPanel('login')}
+          onSignUp={() => setAuthPanel('signup')}
+          onLogOut={handleLogOut}
+        />
+      )}
+      {accountError && (
+        <p className="notice" role="alert">
+          {accountError}
+        </p>
+      )}
+      {authPanel && !user && (
+        <AuthPanel
+          key={authPanel}
+          initialMode={authPanel}
+          onClose={() => setAuthPanel(null)}
+        />
+      )}
 
       <DueSoonBanner assignments={assignments} />
 
