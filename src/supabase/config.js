@@ -17,7 +17,16 @@ export function checkConfig(url, key) {
   if (isSecretKey(cleanKey)) {
     return { ok: false, problem: 'secret-key' }
   }
-  return { ok: true, url: cleanUrl.replace(/\/+$/, ''), key: cleanKey }
+  // Supabase wants just the address, like https://abc.supabase.co. People
+  // often copy a longer link (…/rest/v1/ or a dashboard page), which makes
+  // every request fail with "Invalid path", so keep only the start.
+  let origin
+  try {
+    origin = new URL(cleanUrl).origin
+  } catch {
+    return { ok: false, problem: 'bad-url' }
+  }
+  return { ok: true, url: origin, key: cleanKey }
 }
 
 // True for keys that bypass Row Level Security: new-style "sb_secret_..."

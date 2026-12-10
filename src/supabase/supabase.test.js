@@ -58,7 +58,13 @@ describe('friendlyAuthError', () => {
     expect(friendlyAuthError({ message: 'User already registered' })).toMatch(/already exists/)
   })
 
+  it('keeps only the start of a longer Supabase link', () => {
+    expect(checkConfig('https://abc.supabase.co/rest/v1/', 'sb_publishable_1').url).toBe('https://abc.supabase.co')
+    expect(checkConfig('https://abc.supabase.co/auth/v1', 'sb_publishable_1').url).toBe('https://abc.supabase.co')
+  })
+
   it('explains setup problems instead of a vague message', () => {
+    expect(friendlyAuthError({ status: 404, message: 'Invalid path specified in request URL' })).toMatch(/connection settings/)
     expect(friendlyAuthError({ code: 'email_address_not_authorized' })).toMatch(/team members/)
     expect(friendlyAuthError({ message: 'Email address not authorized' })).toMatch(/team members/)
     expect(friendlyAuthError({ status: 401, message: 'Invalid API key' })).toMatch(/connection settings/)

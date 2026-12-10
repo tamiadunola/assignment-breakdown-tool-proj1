@@ -41,7 +41,7 @@ export function friendlyAuthError(error) {
   if (error.code && AUTH_MESSAGES[error.code]) return AUTH_MESSAGES[error.code]
   // Older servers send no code, only a message.
   const message = error.message ?? ''
-  if (/invalid api key|no api key/i.test(message) || error.code === 'bad_jwt') return SETUP_MESSAGE
+  if (/invalid api key|no api key|invalid path specified/i.test(message) || error.code === 'bad_jwt') return SETUP_MESSAGE
   if (/sending (confirmation|magic link|recovery)? ?email|send email/i.test(message)) {
     return EMAIL_SEND_MESSAGE
   }

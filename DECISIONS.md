@@ -332,6 +332,8 @@ I also sent hand-made requests straight to the database, skipping the app, as th
 
 Anything still unrecognised keeps the general message, and the technical reason is written to the browser console (F12 → Console) for whoever fixes it. That's Supabase's error text only, never a key or password.
 
+**Follow-up:** The console then showed the real cause: "Invalid path specified in request URL". The Supabase URL in Vercel had extra text after the address (such as `/rest/v1/`). The app now keeps only the start of the link (`https://abc.supabase.co`), so a longer copied link still works, and this error now shows the "connection settings" message too.
+
 **Why:** A vague error is like a car's "check engine" light with no code: you know something's wrong but not where to look. Tests cover each new message.
 
 ## Limits and next steps for accounts
