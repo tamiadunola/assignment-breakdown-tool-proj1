@@ -198,3 +198,44 @@ The syllabus import uses fixed rules, not AI. That makes it fast, private, free,
 - **Titles are cleaned by rules,** so some come out awkward ("Final exam, Room 101") or, in the worst case, "Untitled deadline". Every title is editable before adding.
 
 **How I'd improve it later:** support more date phrasings, let the user choose US or day/month dates, use the term start and end dates written in the syllabus to pick the year, and add optional OCR for scans. An AI model could handle messy layouts better, but it would cost money, need a server or an API key, and send the student's document elsewhere, which goes against this release's privacy promise.
+
+---
+
+# Release 3: accounts and cloud saving
+
+## 20. Database tables and Row Level Security
+
+**What:** `supabase/migrations/20261210000000_assignments_and_steps.sql` creates two tables in Supabase's Postgres database:
+- **`assignments`:** id, owner (`user_id`), name, description, deadline, and created/updated times.
+- **`steps`:** id, the assignment it belongs to, owner, text, done, do-by date, and position (to keep your order).
+
+Steps live in their own table because one assignment has many steps. That's the standard "one-to-many" shape, like a folder holding pages. Steps store their owner too. That keeps the security rule identical on both tables, and a combined link to the assignment, `(assignment_id, user_id)`, makes it impossible to attach a step to someone else's assignment. The database also refuses blank names and steps, and deleting an assignment deletes its steps.
+
+**Row Level Security** is turned on for both tables, with policies saying a logged-in user may only read, add, change or delete rows where `user_id` is their own ID. Logged-out visitors get no access at all. (Full explanation below, under "What is Row Level Security?")
+
+**Tested:** `npm run test:db` builds a throwaway Postgres database on the computer, loads the real schema file, and runs 10 checks with two pretend users, Alex and Blake:
+- Blake can't see, change or delete Alex's rows.
+- Blake can't create a row labelled as Alex's, or hand his own row to Alex.
+- Blake can't attach a step to Alex's assignment.
+- Logged-out visitors get nothing.
+- Deleting an assignment removes its steps.
+
+To prove the test isn't just passing by default, I switched security off on one table and ran it again: it failed straight away with "Blake must not see Alex's assignments". Supabase is built on Postgres, so the only stand-in is a tiny fake of Supabase's "who is logged in" function (`supabase/tests/supabase_stub.sql`).
+
+**Why:** Data rules belong in the database, not only in the app. The app is like a shop's front desk; the database is the vault. Anyone can skip the front desk and talk to the vault directly using the public key, so the vault has to check every request itself.
+
+## What is Row Level Security?
+
+**In one sentence:** Row Level Security (RLS) is a database feature that checks *every row* against a rule before letting anyone read or change it. In this app the rule is: you may only touch rows with your own user ID on them.
+
+**The analogy:** picture a building of post office boxes. Everyone can walk into the building (that's the public "publishable" key, which ships inside the website). RLS is the lock on each box: your key opens only your box. Without RLS, the building would be one big open table of everybody's mail.
+
+**Why this app needs it:**
+1. **The website talks to the database directly.** There's no server of our own in between. The address and the publishable key are visible to anyone who opens the browser's developer tools. That's normal and expected for Supabase, but it means the app can't be the thing keeping data private: anyone could copy the key and send their own requests.
+2. **RLS runs inside the database,** so it applies no matter where a request comes from: our app, a script, or someone poking around. The database knows who's asking from the signed login token, and `auth.uid()` reads it. A person can't fake being someone else without that person's password.
+3. **Mistakes in the app can't leak data.** Even if a bug in the screens asked for "all assignments", the database would only return the logged-in person's own. Security doesn't depend on every line of front-end code being perfect.
+4. **Safe by default.** Once RLS is on, everything is refused unless a policy allows it. Forgetting a rule means something doesn't work, not that something leaks.
+
+**What the policies say** (one for each action, on each table): *select*, *insert*, *update* and *delete* are allowed only when `auth.uid() = user_id`. Inserts and updates are also checked *after* the change (`with check`), so you can't create a row in someone else's name or hand yours over to them.
+
+**The key that ignores RLS:** Supabase also has a "service role" key that bypasses all of this, meant for trusted servers. It's never used anywhere in this app or repo. If it were ever put in the website, anyone could read everyone's data.
